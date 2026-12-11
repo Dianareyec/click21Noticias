@@ -39,6 +39,18 @@ class NewsroomTest extends TestCase
             ->assertDontSee('<script>', false);
     }
 
+    public function test_homepage_does_not_repeat_the_featured_article_in_a_section(): void
+    {
+        $section = HomepageSection::create(['name' => 'Ciudad', 'slug' => 'ciudad-portada']);
+        $article = $this->publishedArticle();
+        $article->update(['is_featured' => true]);
+        $section->articles()->attach($article->id, ['position' => 0]);
+
+        $response = $this->get('/')->assertOk();
+
+        $this->assertSame(1, substr_count($response->getContent(), $article->title));
+    }
+
     public function test_frontend_shows_only_configured_safe_social_links(): void
     {
         Config::set([
@@ -69,6 +81,8 @@ class NewsroomTest extends TestCase
         $this->get(route('admin.articles.create'))
             ->assertOk()
             ->assertSee('data-media-upload')
+            ->assertSee('data-image-preview-input')
+            ->assertDontSee('name="slug"', false)
             ->assertSee('tinymce@7.9.1');
     }
 
@@ -80,7 +94,6 @@ class NewsroomTest extends TestCase
 
         $response = $this->actingAs($editor)->post(route('admin.articles.store'), [
             'title' => 'Una historia de nuestra ciudad',
-            'slug' => 'una-historia-de-nuestra-ciudad',
             'excerpt' => 'Historias locales contadas desde cerca.',
             'author_name' => 'Luz Martínez',
             'body' => '<p>Una historia <script>alert(1)</script><a href="javascript:alert(1)" onclick="alert(1)">segura</a>.</p>',
@@ -96,6 +109,7 @@ class NewsroomTest extends TestCase
 
         $response->assertRedirect(route('admin.dashboard'));
         $this->assertSame('published', $article->status);
+        $this->assertSame('una-historia-de-nuestra-ciudad', $article->slug);
         $this->assertSame($category->id, $article->category_id);
         $this->assertTrue($article->is_featured);
         $this->assertStringNotContainsString('<script', $article->body);
@@ -138,6 +152,23 @@ class NewsroomTest extends TestCase
         $this->actingAs($author)
             ->get(route('admin.articles.edit', $otherArticle))
             ->assertForbidden();
+    }
+
+    public function test_article_urls_are_generated_from_titles_and_remain_unique(): void
+    {
+        $editor = User::factory()->create(['role' => 'editor']);
+        $payload = [
+            'title' => 'Título de prueba en Monterrey',
+            'author_name' => 'Redacción',
+            'body' => '<p>Contenido editorial.</p>',
+            'status' => 'published',
+        ];
+
+        $this->actingAs($editor)->post(route('admin.articles.store'), $payload)->assertRedirect();
+        $this->actingAs($editor)->post(route('admin.articles.store'), $payload)->assertRedirect();
+
+        $this->assertDatabaseHas('articles', ['slug' => 'titulo-de-prueba-en-monterrey']);
+        $this->assertDatabaseHas('articles', ['slug' => 'titulo-de-prueba-en-monterrey-2']);
     }
 
     public function test_status_managers_can_only_change_publication_status(): void
@@ -194,6 +225,13 @@ class NewsroomTest extends TestCase
         $editor = User::factory()->create();
         $section = HomepageSection::create(['name' => 'Cultura local', 'slug' => 'cultura-local']);
         $article = $this->publishedArticle();
+        $featuredArticle = Article::create([
+            'title' => 'La noticia principal de ejemplo',
+            'slug' => 'noticia-principal-de-ejemplo',
+            'body' => '<p>La noticia principal.</p>',
+            'status' => 'published',
+            'published_at' => now()->subHour(),
+        ]);
 
         $this->actingAs($editor)
             ->get(route('admin.organize'))
@@ -206,7 +244,7 @@ class NewsroomTest extends TestCase
                 'sections' => [
                     ['id' => $section->id, 'articles' => [$article->id]],
                 ],
-                'featured_article_id' => $article->id,
+                'featured_article_id' => $featuredArticle->id,
             ])
             ->assertOk()
             ->assertJsonPath('message', 'La portada se actualizó correctamente.');
@@ -216,7 +254,25 @@ class NewsroomTest extends TestCase
             'article_id' => $article->id,
             'position' => 0,
         ]);
-        $this->assertTrue($article->fresh()->is_featured);
+        $this->assertFalse($article->fresh()->is_featured);
+        $this->assertTrue($featuredArticle->fresh()->is_featured);
+    }
+
+    public function test_featured_story_cannot_be_added_to_a_regular_homepage_section(): void
+    {
+        $editor = User::factory()->create(['role' => 'editor']);
+        $section = HomepageSection::create(['name' => 'Ciudad', 'slug' => 'ciudad-portada']);
+        $article = $this->publishedArticle();
+
+        $this->actingAs($editor)
+            ->postJson(route('admin.organize.save'), [
+                'sections' => [
+                    ['id' => $section->id, 'articles' => [$article->id]],
+                ],
+                'featured_article_id' => $article->id,
+            ])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('featured_article_id');
     }
 
     public function test_editor_can_change_a_category_page_slug(): void
@@ -252,7 +308,6 @@ class NewsroomTest extends TestCase
         $this->actingAs($editor)
             ->put(route('admin.articles.update', $article), [
                 'title' => 'Una historia cercana, actualizada',
-                'slug' => 'una-historia-cercana-actualizada',
                 'excerpt' => 'Una historia para la comunidad.',
                 'body' => '<p>La noticia actualizada.</p>',
                 'status' => 'published',

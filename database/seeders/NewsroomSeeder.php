@@ -22,9 +22,8 @@ class NewsroomSeeder extends Seeder
         ]);
 
         foreach ([
-            ['name' => 'En portada', 'slug' => 'en-portada', 'position' => 1],
-            ['name' => 'Ciudad', 'slug' => 'portada-ciudad', 'position' => 2],
-            ['name' => 'Cultura y sabores', 'slug' => 'cultura-y-sabores', 'position' => 3],
+            ['name' => 'Ciudad', 'slug' => 'portada-ciudad', 'position' => 1],
+            ['name' => 'Cultura y sabores', 'slug' => 'cultura-y-sabores', 'position' => 2],
         ] as $section) {
             HomepageSection::firstOrCreate(['slug' => $section['slug']], $section);
         }
@@ -74,6 +73,94 @@ class NewsroomSeeder extends Seeder
                 'hours_ago' => 22,
                 'body' => '<p>Una banca a la sombra, un sendero para caminar y un espacio para conversar pueden cambiar la manera en que se vive una colonia.</p><h2>Espacios públicos para compartir</h2><p>Vecinas y vecinos se organizan para recuperar sus áreas verdes y llenar de vida los espacios comunes.</p>',
             ],
+            [
+                'title' => 'Una guía para descubrir Monterrey desde sus parques y plazas',
+                'slug' => 'guia-descubrir-monterrey-parques-plazas',
+                'excerpt' => 'Ejemplo editorial: ideas para recorrer los espacios públicos de la ciudad con otra mirada.',
+                'category' => 'ciudad',
+                'image' => 'photo-1500530855697-b586d89ba3ee',
+                'alt' => 'Paisaje verde junto a un sendero para caminar',
+                'featured' => false,
+                'hours_ago' => 30,
+                'body' => '<p>Contenido de muestra para probar la publicación de noticias en Click 21.</p><h2>Una pausa en medio de la ciudad</h2><p>Un recorrido a pie permite observar detalles, hacer una pausa y encontrar nuevas formas de disfrutar los espacios compartidos.</p>',
+            ],
+            [
+                'title' => 'Cultura a la vuelta de la esquina: espacios para encontrarnos',
+                'slug' => 'cultura-espacios-para-encontrarnos',
+                'excerpt' => 'Ejemplo editorial: música, talleres y actividades culturales para compartir en comunidad.',
+                'category' => 'cultura',
+                'image' => 'photo-1516280440614-37939bbacd81',
+                'alt' => 'Artista en el escenario durante una presentación',
+                'featured' => false,
+                'hours_ago' => 38,
+                'body' => '<p>Contenido de muestra para probar la publicación de noticias en Click 21.</p><h2>La cultura también se construye cerca</h2><p>Conciertos, exposiciones y talleres son una invitación a descubrir nuevas voces y a compartir tiempo con otras personas.</p>',
+            ],
+            [
+                'title' => 'Deporte de barrio: una invitación a participar en equipo',
+                'slug' => 'deporte-de-barrio-participar-en-equipo',
+                'excerpt' => 'Ejemplo editorial: el deporte recreativo puede abrir espacios para convivir y aprender.',
+                'category' => 'deportes',
+                'image' => 'photo-1517649763962-0c623066013b',
+                'alt' => 'Personas corriendo en un parque',
+                'featured' => false,
+                'hours_ago' => 43,
+                'body' => '<p>Contenido de muestra para probar la publicación de noticias en Click 21.</p><h2>Jugar también es hacer comunidad</h2><p>Las actividades deportivas recreativas reúnen a personas de distintas edades y promueven hábitos saludables en un entorno compartido.</p>',
+            ],
+            [
+                'title' => 'Cocina local con ingredientes de temporada',
+                'slug' => 'cocina-local-ingredientes-de-temporada',
+                'excerpt' => 'Ejemplo editorial: una mirada a los productos que inspiran nuevas recetas y conversaciones.',
+                'category' => 'gastronomia',
+                'image' => 'photo-1498837167922-ddd27525d352',
+                'alt' => 'Ingredientes frescos acomodados sobre una mesa',
+                'featured' => false,
+                'hours_ago' => 50,
+                'body' => '<p>Contenido de muestra para probar la publicación de noticias en Click 21.</p><h2>El gusto por lo cercano</h2><p>Elegir productos de temporada es una forma sencilla de explorar sabores, probar recetas nuevas y apreciar el trabajo detrás de cada ingrediente.</p>',
+            ],
+            [
+                'title' => 'Seguridad cotidiana: hábitos simples para caminar con confianza',
+                'slug' => 'seguridad-cotidiana-caminar-con-confianza',
+                'excerpt' => 'Ejemplo editorial: recomendaciones generales para planear trayectos y mantenerse en contacto.',
+                'category' => 'seguridad',
+                'image' => 'photo-1519608487953-e999c86e7455',
+                'alt' => 'Calle iluminada al anochecer',
+                'featured' => false,
+                'hours_ago' => 59,
+                'body' => '<p>Contenido de muestra para probar la publicación de noticias en Click 21.</p><h2>Planear antes de salir</h2><p>Compartir el trayecto con alguien de confianza, elegir rutas conocidas y mantener el teléfono disponible son hábitos generales que pueden ayudar a organizar una salida.</p>',
+            ],
+            [
+                'title' => 'Pequeños comercios y la identidad de cada barrio',
+                'slug' => 'pequenos-comercios-identidad-cada-barrio',
+                'excerpt' => 'Ejemplo editorial: los negocios locales forman parte de la vida diaria de sus comunidades.',
+                'category' => 'ciudad',
+                'image' => 'photo-1441986300917-64674bd600d8',
+                'alt' => 'Interior de un pequeño comercio',
+                'featured' => false,
+                'hours_ago' => 68,
+                'body' => '<p>Contenido de muestra para probar la publicación de noticias en Click 21.</p><h2>Historias detrás de una cortina abierta</h2><p>Un comercio de barrio puede ser punto de encuentro, espacio de conversación y parte del paisaje cotidiano de quienes viven cerca.</p>',
+            ],
+            [
+                'title' => 'Talleres abiertos para aprender, crear y compartir',
+                'slug' => 'talleres-abiertos-aprender-crear-compartir',
+                'excerpt' => 'Ejemplo editorial: propuestas creativas que invitan a probar una actividad nueva.',
+                'category' => 'cultura',
+                'image' => 'photo-1513364776144-60967b0f800f',
+                'alt' => 'Materiales de arte preparados para un taller',
+                'featured' => false,
+                'hours_ago' => 76,
+                'body' => '<p>Contenido de muestra para probar la publicación de noticias en Click 21.</p><h2>Hacer algo con las manos</h2><p>Los talleres permiten experimentar con materiales, aprender técnicas y compartir ideas en un ambiente abierto a personas principiantes.</p>',
+            ],
+            [
+                'title' => 'Una ruta de sabores para guardar y compartir',
+                'slug' => 'ruta-de-sabores-para-guardar-y-compartir',
+                'excerpt' => 'Ejemplo editorial: una invitación a explorar propuestas gastronómicas con calma.',
+                'category' => 'gastronomia',
+                'image' => 'photo-1414235077428-338989a2e8c0',
+                'alt' => 'Mesa preparada para compartir una comida',
+                'featured' => false,
+                'hours_ago' => 88,
+                'body' => '<p>Contenido de muestra para probar la publicación de noticias en Click 21.</p><h2>Un mapa que se arma bocado a bocado</h2><p>Explorar distintos lugares para comer también permite descubrir técnicas, ingredientes y formas distintas de reunirse alrededor de la mesa.</p>',
+            ],
         ];
 
         foreach ($articles as $data) {
@@ -93,26 +180,23 @@ class NewsroomSeeder extends Seeder
                 ],
             );
 
-            if ($data['featured']) {
-                HomepageSection::where('slug', 'en-portada')
-                    ->first()
-                    ->articles()
-                    ->syncWithoutDetaching([$article->id => ['position' => 0]]);
-            }
-
-            if ($data['category'] === 'ciudad') {
-                HomepageSection::where('slug', 'portada-ciudad')
-                    ->first()
-                    ->articles()
-                    ->syncWithoutDetaching([$article->id => ['position' => $article->id]]);
+            if ($data['category'] === 'ciudad' && ! $article->is_featured) {
+                $this->addArticleToSection($article, HomepageSection::where('slug', 'portada-ciudad')->firstOrFail());
             }
 
             if (in_array($data['category'], ['cultura', 'gastronomia'], true)) {
-                HomepageSection::where('slug', 'cultura-y-sabores')
-                    ->first()
-                    ->articles()
-                    ->syncWithoutDetaching([$article->id => ['position' => $article->id]]);
+                $this->addArticleToSection($article, HomepageSection::where('slug', 'cultura-y-sabores')->firstOrFail());
             }
         }
+    }
+
+    private function addArticleToSection(Article $article, HomepageSection $section): void
+    {
+        if ($section->articles()->whereKey($article->id)->exists()) {
+            return;
+        }
+
+        $position = ((int) $section->articles()->max('homepage_section_article.position')) + 1;
+        $section->articles()->attach($article->id, ['position' => $position]);
     }
 }

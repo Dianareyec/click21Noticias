@@ -18,12 +18,9 @@
             <section class="admin-panel editor-panel">
                 <div class="editor-section-heading"><span class="step-number">01</span><div><h2>La historia</h2><p>Un buen título siempre abre una puerta.</p></div></div>
                 <label for="title">Título de la noticia <span class="required-mark">*</span></label>
-                <input id="title" name="title" maxlength="180" value="{{ old('title', $article->title) }}" placeholder="¿Qué está pasando?" data-slug-source required>
+                <input id="title" name="title" maxlength="180" value="{{ old('title', $article->title) }}" placeholder="¿Qué está pasando?" required>
                 @error('title')<span class="field-error">{{ $message }}</span>@enderror
-                <label for="slug">URL de la noticia <span class="required-mark">*</span></label>
-                <div class="slug-input-wrap"><span>{{ url('/noticias') }}/</span><input id="slug" name="slug" maxlength="180" value="{{ old('slug', $article->slug) }}" data-slug-target required></div>
-                <span class="field-hint">Puedes cambiarla. Usa letras sin acentos y guiones.</span>
-                @error('slug')<span class="field-error">{{ $message }}</span>@enderror
+                <span class="field-hint">La dirección de la noticia se genera automáticamente a partir del título y se actualiza si lo cambias.</span>
                 <label for="excerpt">Bajada <span class="field-optional">— Un resumen para invitar a leer</span></label>
                 <textarea id="excerpt" name="excerpt" rows="3" maxlength="500" placeholder="En una o dos frases, ¿qué descubrirá quien lea esta historia?">{{ old('excerpt', $article->excerpt) }}</textarea>
                 <label for="author_name">Autor/a de la nota <span class="field-optional">— Nombre que aparecerá publicado</span></label>
@@ -34,11 +31,11 @@
             </section>
             <section class="admin-panel editor-panel">
                 <div class="editor-section-heading"><span class="step-number">02</span><div><h2>Imagen de portada</h2><p>Una imagen ayuda a que cada historia encuentre su lugar.</p></div></div>
-                @if($article->featured_image)
-                    <img class="cover-preview" src="{{ $article->featured_image_url }}" alt="Vista previa de la imagen actual">
-                @endif
+                <div class="cover-preview-wrap" data-image-preview-wrap @if(!$article->featured_image) hidden @endif>
+                    <img class="cover-preview" data-image-preview src="{{ $article->featured_image_url ?? '' }}" alt="{{ $article->image_alt ?: 'Vista previa de la imagen de portada' }}">
+                </div>
                 <label for="image">Subir imagen</label>
-                <input id="image" name="image" type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp">
+                <input id="image" name="image" type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" data-image-preview-input>
                 <span class="field-hint">JPG, PNG o WebP · máximo 5 MB. Puedes insertar imágenes dentro del texto con el botón del editor.</span>
                 @error('image')<span class="field-error">{{ $message }}</span>@enderror
                 <label for="image_alt">Texto alternativo de la imagen</label>

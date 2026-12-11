@@ -11,5 +11,9 @@
             @endforeach
         </select>
     @endif
-    <button class="feature-toggle {{ $article->is_featured ? 'is-featured' : '' }}" type="button" data-feature-for="{{ $article->id }}" aria-label="{{ $article->is_featured ? 'Es la noticia principal' : 'Elegir como noticia principal' }}" aria-pressed="{{ $article->is_featured ? 'true' : 'false' }}">@include('components.icon', ['name' => 'star', 'size' => 16])</button>
+    @if(!empty($inLibrary))
+        <button class="feature-toggle {{ $article->is_featured ? 'is-featured' : '' }}" type="button" data-feature-for="{{ $article->id }}" title="{{ $article->is_featured ? 'Principal actual' : 'Hacer principal' }}" aria-label="{{ $article->is_featured ? 'Principal actual: '.$article->title : 'Hacer principal: '.$article->title }}" aria-pressed="{{ $article->is_featured ? 'true' : 'false' }}" @disabled($article->is_featured)>@include('components.icon', ['name' => 'star', 'size' => 16])</button>
+    @else
+        <button class="section-remove" type="button" data-remove-from-section aria-label="Quitar {{ $article->title }} de esta sección" title="Quitar de esta sección">@include('components.icon', ['name' => 'x', 'size' => 15])</button>
+    @endif
 </article>

@@ -344,6 +344,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .drop-panel-heading > div { flex: 1; }
 .drop-panel-heading .eyebrow { font-size: 12px; }
 .drop-panel-heading h2 { margin: 4px 0 0; font: 400 21px var(--serif); }
+.section-drop-description { margin: 3px 0 0; color: var(--muted); font-size: 12px; }
 .section-item-count { color: var(--muted); font-size: 12px; }
 .drop-zone { min-height: 70px; display: grid; gap: 7px; margin: 0 12px 12px; border: 1px dashed #c9c5ba; padding: 8px; background: #faf9f5; transition: background .15s, border-color .15s; }
 .drop-zone.is-drag-over { border-color: var(--red); background: #fff2ec; }
@@ -360,6 +361,9 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .feature-toggle { width: 27px; height: 27px; flex: 0 0 auto; border: 1px solid var(--line); background: transparent; color: #a4a39c; font-size: 16px; }
 .feature-toggle:hover, .feature-toggle.is-featured { border-color: #eac7a6; background: #fff0dd; color: #bb762e; }
 .feature-toggle { display: grid; place-items: center; border-radius: 50%; }
+.feature-toggle:disabled { cursor: default; opacity: 1; }
+.section-remove { flex: 0 0 auto; border: 1px solid var(--line); border-radius: 999px; padding: 5px 8px; background: transparent; color: var(--muted); font-size: 12px; }
+.section-remove:hover { border-color: var(--red); color: var(--red); }
 .article-library { position: sticky; top: 86px; }
 .library-heading { padding: 16px; border-bottom: 1px solid var(--line); }
 .library-heading h2 { margin: 5px 0; font: 400 22px var(--serif); }
@@ -371,6 +375,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .featured-current > span { color: var(--muted); }
 .featured-current > strong { font: 400 17px var(--serif); }
 .featured-current > span:last-child { color: var(--red); font-size: 12px; }
+.featured-current.is-drag-over { outline: 2px dashed var(--red); outline-offset: 3px; background: #fff2ec; }
 .section-manager, .section-directory { padding: 18px; }
 .section-manager .panel-heading, .section-directory .panel-heading { padding: 0 0 10px; }
 .section-create-form { display: grid; grid-template-columns: 1fr 1fr auto; align-items: end; gap: 12px; margin-top: 13px; }

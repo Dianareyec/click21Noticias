@@ -4,21 +4,21 @@
 
 @section('content')
     <div class="admin-page-heading">
-        <div><span class="eyebrow">ELIGE QUÉ VE TU COMUNIDAD</span><h1>Portada y secciones</h1><p>Arrastra las historias a donde quieras verlas. La noticia principal sale primero.</p></div>
+        <div><span class="eyebrow">ELIGE QUÉ VE TU COMUNIDAD</span><h1>Portada y secciones</h1><p>La noticia principal es una sola; las secciones temáticas pueden tener varias historias.</p></div>
         <a class="button button-outline" href="{{ route('home') }}" target="_blank" rel="noopener">Vista previa @include('components.icon', ['name' => 'arrow-up-right', 'size' => 13])</a>
     </div>
     <div class="organize-toolbar">
-        <div><span class="drag-symbol" aria-hidden="true">@include('components.icon', ['name' => 'grip', 'size' => 17])</span><span>Mantén presionada una historia y suéltala dentro de una sección.</span></div>
+        <div><span class="drag-symbol" aria-hidden="true">@include('components.icon', ['name' => 'grip', 'size' => 17])</span><span>Arrastra noticias a las secciones para ordenarlas. Usa la estrella para elegir una principal; reemplaza la actual.</span></div>
         <button class="button button-red" type="button" data-save-organization data-endpoint="{{ route('admin.organize.save') }}" data-featured="{{ $featuredArticle?->id ?? '' }}">Guardar portada @include('components.icon', ['name' => 'arrow-right', 'size' => 15])</button>
     </div>
     <div class="organize-status" role="status" aria-live="polite" data-organization-status></div>
     <section class="featured-chooser admin-panel" aria-labelledby="featured-heading">
-        <div class="featured-chooser-copy"><span class="eyebrow">EN LO MÁS ALTO DE LA PORTADA</span><h2 id="featured-heading">Noticia principal</h2><p>Elige una historia para abrir el sitio. Solo puede haber una.</p></div>
-        <div class="featured-current" data-featured-target data-article-id="{{ $featuredArticle?->id ?? '' }}">
+        <div class="featured-chooser-copy"><span class="eyebrow">EN LO MÁS ALTO DE LA PORTADA</span><h2 id="featured-heading">Noticia principal · solo una</h2><p>Esta historia abre la página de inicio. Elige otra con la estrella o arrástrala aquí para sustituirla.</p></div>
+        <div class="featured-current" data-featured-target data-featured-dropzone data-article-id="{{ $featuredArticle?->id ?? '' }}" aria-label="Espacio de la noticia principal">
             @if($featuredArticle)
-                <strong>{{ $featuredArticle->title }}</strong><span>Noticia principal</span>
+                <strong>{{ $featuredArticle->title }}</strong><span>Principal actual · aparece una sola vez en la parte superior.</span>
             @else
-                <span>Ninguna noticia seleccionada todavía.</span>
+                <span>Suelta una noticia aquí o elige la estrella “Hacer principal” en la bandeja.</span>
             @endif
         </div>
     </section>
@@ -29,7 +29,7 @@
                 <section class="admin-panel section-drop-panel">
                     <header class="drop-panel-heading">
                         <span class="drag-symbol" aria-hidden="true">@include('components.icon', ['name' => 'grip', 'size' => 17])</span>
-                        <div><span class="eyebrow">SECCIÓN {{ str_pad((string) $loop->iteration, 2, '0', STR_PAD_LEFT) }} · {{ $section->is_active ? 'VISIBLE' : 'OCULTA' }}</span><h2>{{ $section->name }}</h2></div>
+                        <div><span class="eyebrow">SECCIÓN {{ str_pad((string) $loop->iteration, 2, '0', STR_PAD_LEFT) }} · {{ $section->is_active ? 'VISIBLE' : 'OCULTA' }}</span><h2>{{ $section->name }}</h2><p class="section-drop-description">Puede incluir varias historias; no es la noticia principal.</p></div>
                         <span class="section-item-count" data-section-count="{{ $section->id }}">{{ $section->articles->count() }} historias</span>
                     </header>
                     <div class="drop-zone" data-section-dropzone data-section-id="{{ $section->id }}" aria-label="Historias de {{ $section->name }}">
@@ -55,7 +55,7 @@
         </div>
 
         <aside class="admin-panel article-library">
-            <div class="library-heading"><span class="eyebrow">BANDEJA DE HISTORIAS</span><h2>Noticias publicadas</h2><p>Arrastra una historia desde aquí. También puedes marcarla como principal.</p></div>
+            <div class="library-heading"><span class="eyebrow">BANDEJA DE HISTORIAS</span><h2>Noticias publicadas</h2><p>Arrastra una historia a una sección o pulsa su estrella “Hacer principal”. La estrella marcada indica la única noticia principal.</p></div>
             <div class="library-list" data-article-library>
                 @forelse($articles as $article)
                     @include('admin.partials.organize-card', ['article' => $article, 'inLibrary' => true])

@@ -92,13 +92,6 @@ class AdminController extends Controller
     {
         $validated = $request->validate([
             'title' => ['required', 'string', 'max:180'],
-            'slug' => [
-                'required',
-                'string',
-                'max:180',
-                'regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/',
-                Rule::unique('articles', 'slug')->ignore($article->id),
-            ],
             'excerpt' => ['nullable', 'string', 'max:500'],
             'author_name' => ['nullable', 'string', 'max:120'],
             'body' => ['required', 'string'],
@@ -132,6 +125,9 @@ class AdminController extends Controller
             $wasExisting = $article->exists;
             $categoryId = $validated['category_id'] ?? null;
             $status = $request->user()->hasRole('author') ? 'draft' : $validated['status'];
+            $slug = $wasExisting && $validated['title'] === $article->title
+                ? $article->slug
+                : $this->generateArticleSlug($validated['title'], $article->id);
 
             if (! empty($validated['new_category_name'])) {
                 $category = Category::create([
@@ -157,7 +153,7 @@ class AdminController extends Controller
                 'author_name' => ($validated['author_name'] ?? null) ?: $article->author_name ?: $request->user()->name,
                 'category_id' => $categoryId,
                 'title' => $validated['title'],
-                'slug' => $validated['slug'],
+                'slug' => $slug,
                 'excerpt' => $validated['excerpt'] ?? null,
                 'body' => ArticleHtmlSanitizer::sanitize($validated['body']),
                 'image_alt' => $validated['image_alt'] ?? null,
@@ -259,10 +255,30 @@ class AdminController extends Controller
         })->all();
     }
 
+    private function generateArticleSlug(string $title, ?int $articleId = null): string
+    {
+        $base = Str::limit(Str::slug($title) ?: 'noticia', 180, '');
+        $slug = $base;
+        $suffix = 2;
+
+        while (Article::query()
+            ->where('slug', $slug)
+            ->when($articleId, fn ($query) => $query->whereKeyNot($articleId))
+            ->exists()) {
+            $ending = '-'.$suffix++;
+            $slug = Str::limit($base, 180 - strlen($ending), '').$ending;
+        }
+
+        return $slug;
+    }
+
     public function organize(): View
     {
         $sections = HomepageSection::query()
-            ->with(['articles' => fn ($query) => $query->published()->with('category')])
+            ->where('slug', '!=', 'en-portada')
+            ->with(['articles' => fn ($query) => $query->published()
+                ->where('articles.is_featured', false)
+                ->with('category')])
             ->orderBy('position')
             ->orderBy('id')
             ->get();
@@ -293,6 +309,17 @@ class AdminController extends Controller
             ->flatMap(fn (array $section) => $section['articles'])
             ->values();
 
+        $sectionIds = collect($validated['sections'])->pluck('id');
+
+        if (HomepageSection::query()
+            ->whereIn('id', $sectionIds)
+            ->where('slug', 'en-portada')
+            ->exists()) {
+            throw ValidationException::withMessages([
+                'sections' => 'La noticia principal se elige en su espacio exclusivo, no en una sección.',
+            ]);
+        }
+
         if ($articleIds->unique()->count() !== $articleIds->count()) {
             throw ValidationException::withMessages([
                 'sections' => 'Cada noticia solo puede estar en una sección de la portada.',
@@ -311,6 +338,12 @@ class AdminController extends Controller
         if ($featuredId && ! Article::published()->whereKey($featuredId)->exists()) {
             throw ValidationException::withMessages([
                 'featured_article_id' => 'La noticia principal debe estar publicada.',
+            ]);
+        }
+
+        if ($featuredId && $articleIds->contains($featuredId)) {
+            throw ValidationException::withMessages([
+                'featured_article_id' => 'La noticia principal ya aparece arriba; no la añadas también a una sección.',
             ]);
         }
 
@@ -343,7 +376,7 @@ class AdminController extends Controller
     {
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:80'],
-            'slug' => ['required', 'string', 'max:100', 'alpha_dash:ascii', 'unique:homepage_sections,slug'],
+            'slug' => ['required', 'string', 'max:100', 'alpha_dash:ascii', 'not_in:en-portada', 'unique:homepage_sections,slug'],
         ]);
 
         HomepageSection::create($validated);
@@ -353,6 +386,8 @@ class AdminController extends Controller
 
     public function updateSection(Request $request, HomepageSection $section): RedirectResponse
     {
+        abort_if($section->slug === 'en-portada', 404);
+
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:80'],
             'slug' => [
@@ -360,6 +395,7 @@ class AdminController extends Controller
                 'string',
                 'max:100',
                 'alpha_dash:ascii',
+                'not_in:en-portada',
                 Rule::unique('homepage_sections', 'slug')->ignore($section->id),
             ],
             'is_active' => ['nullable', 'boolean'],
@@ -376,6 +412,8 @@ class AdminController extends Controller
 
     public function destroySection(HomepageSection $section): RedirectResponse
     {
+        abort_if($section->slug === 'en-portada', 404);
+
         $section->delete();
 
         return back()->with('success', 'La sección se eliminó correctamente.');

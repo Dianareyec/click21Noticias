@@ -37,15 +37,6 @@ document.addEventListener('DOMContentLoaded', () => {
         revealElements.forEach((element) => revealObserver.observe(element));
     }
 
-    const title = document.querySelector('[data-slug-source]');
-    const slug = document.querySelector('[data-slug-target]');
-    let slugEdited = Boolean(slug?.value);
-
-    slug?.addEventListener('input', () => { slugEdited = true; });
-    title?.addEventListener('input', () => {
-        if (slug && !slugEdited) slug.value = slugify(title.value);
-    });
-
     const categoryName = document.querySelector('[data-category-name]');
     const categorySlug = document.querySelector('[data-category-slug]');
     let categorySlugEdited = Boolean(categorySlug?.value);
@@ -62,6 +53,27 @@ document.addEventListener('DOMContentLoaded', () => {
     sectionSlug?.addEventListener('input', () => { sectionSlugEdited = true; });
     sectionName?.addEventListener('input', () => {
         if (sectionSlug && !sectionSlugEdited) sectionSlug.value = slugify(sectionName.value);
+    });
+
+    const imageInput = document.querySelector('[data-image-preview-input]');
+    const imagePreview = document.querySelector('[data-image-preview]');
+    const imagePreviewWrap = document.querySelector('[data-image-preview-wrap]');
+    const imageAltInput = document.querySelector('#image_alt');
+    let imagePreviewUrl = null;
+
+    imageInput?.addEventListener('change', () => {
+        const file = imageInput.files?.[0];
+        if (!file || !imagePreview || !imagePreviewWrap) return;
+
+        if (imagePreviewUrl) URL.revokeObjectURL(imagePreviewUrl);
+        imagePreviewUrl = URL.createObjectURL(file);
+        imagePreview.src = imagePreviewUrl;
+        imagePreview.alt = imageAltInput?.value.trim() || file.name;
+        imagePreviewWrap.hidden = false;
+    });
+
+    window.addEventListener('pagehide', () => {
+        if (imagePreviewUrl) URL.revokeObjectURL(imagePreviewUrl);
     });
 
     document.querySelectorAll('form[data-confirm]').forEach((form) => {
@@ -114,6 +126,20 @@ document.addEventListener('DOMContentLoaded', () => {
         let draggedCard = null;
         const dropZones = [...document.querySelectorAll('[data-section-dropzone]')];
 
+        document.addEventListener('dragover', (event) => {
+            if (!draggedCard) return;
+
+            const edgeSize = 90;
+            const distanceFromTop = event.clientY;
+            const distanceFromBottom = window.innerHeight - event.clientY;
+
+            if (distanceFromTop < edgeSize) {
+                window.scrollBy(0, -Math.min(18, Math.max(4, Math.ceil((edgeSize - distanceFromTop) / 4))));
+            } else if (distanceFromBottom < edgeSize) {
+                window.scrollBy(0, Math.min(18, Math.max(4, Math.ceil((edgeSize - distanceFromBottom) / 4))));
+            }
+        });
+
         document.querySelectorAll('[data-article-card]').forEach((card) => {
             card.addEventListener('dragstart', (event) => {
                 draggedCard = card;
@@ -125,8 +151,31 @@ document.addEventListener('DOMContentLoaded', () => {
             card.addEventListener('dragend', () => {
                 card.classList.remove('is-dragging');
                 dropZones.forEach((zone) => zone.classList.remove('is-drag-over'));
+                featuredTarget.classList.remove('is-drag-over');
                 draggedCard = null;
             });
+        });
+
+        featuredTarget.addEventListener('dragover', (event) => {
+            event.preventDefault();
+            event.dataTransfer.dropEffect = 'move';
+            featuredTarget.classList.add('is-drag-over');
+        });
+
+        featuredTarget.addEventListener('dragleave', (event) => {
+            if (!featuredTarget.contains(event.relatedTarget)) {
+                featuredTarget.classList.remove('is-drag-over');
+            }
+        });
+
+        featuredTarget.addEventListener('drop', (event) => {
+            event.preventDefault();
+            featuredTarget.classList.remove('is-drag-over');
+
+            if (!draggedCard) return;
+
+            const articleId = event.dataTransfer.getData('text/plain') || draggedCard.dataset.articleId;
+            selectFeaturedArticle(articleId, draggedCard.dataset.title);
         });
 
         document.querySelectorAll('[data-assign-article]').forEach((select) => {
@@ -136,9 +185,21 @@ document.addEventListener('DOMContentLoaded', () => {
 
                 if (!zone || !card) return;
 
-                moveCardToZone(card, zone);
+                moveCardToZone(card, zone, null, card.dataset.articleId);
                 select.value = '';
             });
+        });
+
+        document.addEventListener('click', (event) => {
+            const removeButton = event.target.closest('[data-remove-from-section]');
+            if (!removeButton) return;
+
+            const card = removeButton.closest('[data-article-card]');
+            const zone = card?.closest('[data-section-dropzone]');
+            if (!card || !zone) return;
+
+            card.remove();
+            updateDropHint(zone);
         });
 
         dropZones.forEach((zone) => {
@@ -165,6 +226,11 @@ document.addEventListener('DOMContentLoaded', () => {
         });
 
         function moveCardToZone(card, zone, targetCard = null, articleId = card.dataset.articleId) {
+            if (articleId === featuredTarget.dataset.articleId) {
+                organizationStatus.textContent = 'La noticia principal aparece arriba y no se repite en una sección.';
+                return;
+            }
+
             const fromLibrary = Boolean(card.closest('[data-article-library]'));
             const cardToMove = fromLibrary ? card.cloneNode(true) : card;
 
@@ -179,7 +245,16 @@ document.addEventListener('DOMContentLoaded', () => {
             }
 
             if (fromLibrary) {
-                cardToMove.querySelector('[data-feature-for]')?.addEventListener('click', setFeaturedFromButton);
+                cardToMove.classList.remove('library-card', 'is-dragging');
+                cardToMove.querySelector('[data-assign-article]')?.remove();
+                const featureButton = cardToMove.querySelector('[data-feature-for]');
+                const removeButton = document.createElement('button');
+                removeButton.className = 'section-remove';
+                removeButton.type = 'button';
+                removeButton.dataset.removeFromSection = '';
+                removeButton.setAttribute('aria-label', `Quitar ${card.dataset.title} de esta sección`);
+                removeButton.textContent = 'Quitar';
+                featureButton?.replaceWith(removeButton);
             }
 
             dropZones.forEach(updateDropHint);
@@ -194,26 +269,39 @@ document.addEventListener('DOMContentLoaded', () => {
             if (countLabel) countLabel.textContent = `${count} ${count === 1 ? 'historia' : 'historias'}`;
         }
 
-        function setFeaturedFromButton(event) {
-            const button = event.currentTarget;
-            const articleId = button.dataset.featureFor;
+        function selectFeaturedArticle(articleId, articleTitle) {
             const sourceCard = document.querySelector(`[data-article-library] [data-article-id="${articleId}"]`);
-            const articleTitle = sourceCard?.dataset.title || document.querySelector(`[data-article-id="${articleId}"]`)?.dataset.title || 'Noticia seleccionada';
+            const title = articleTitle || sourceCard?.dataset.title || 'Noticia seleccionada';
 
             featuredTarget.dataset.articleId = articleId;
-            featuredTarget.innerHTML = '';
             const heading = document.createElement('strong');
-            heading.textContent = articleTitle;
+            heading.textContent = title;
             const label = document.createElement('span');
-            label.textContent = 'Noticia principal';
-            featuredTarget.append(heading, label);
+            label.textContent = 'Principal actual · aparece una sola vez en la parte superior.';
+            featuredTarget.replaceChildren(heading, label);
 
             document.querySelectorAll('[data-feature-for]').forEach((control) => {
                 const selected = control.dataset.featureFor === articleId;
+                const controlTitle = control.closest('[data-article-card]')?.dataset.title || 'noticia';
                 control.classList.toggle('is-featured', selected);
                 control.setAttribute('aria-pressed', String(selected));
-                control.setAttribute('aria-label', selected ? 'Es la noticia principal' : 'Elegir como noticia principal');
+                control.disabled = selected;
+                control.title = selected ? 'Principal actual' : 'Hacer principal';
+                control.setAttribute('aria-label', `${selected ? 'Principal actual' : 'Hacer principal'}: ${controlTitle}`);
             });
+
+            dropZones.forEach((zone) => {
+                const assignedArticle = zone.querySelector(`[data-article-id="${articleId}"]`);
+                if (assignedArticle) assignedArticle.remove();
+                updateDropHint(zone);
+            });
+        }
+
+        function setFeaturedFromButton(event) {
+            const button = event.currentTarget;
+            const card = button.closest('[data-article-card]');
+
+            selectFeaturedArticle(button.dataset.featureFor, card?.dataset.title);
         }
 
         document.querySelectorAll('[data-feature-for]').forEach((button) => {

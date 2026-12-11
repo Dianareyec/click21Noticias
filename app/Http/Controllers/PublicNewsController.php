@@ -21,9 +21,13 @@ class PublicNewsController extends Controller
 
         $sections = HomepageSection::query()
             ->where('is_active', true)
+            ->where('slug', '!=', 'en-portada')
             ->orderBy('position')
             ->orderBy('id')
-            ->with(['articles' => fn ($query) => $query->published()->with('category')->limit(4)])
+            ->with(['articles' => fn ($query) => $query->published()
+                ->where('articles.is_featured', false)
+                ->with('category')
+                ->limit(4)])
             ->get();
 
         $recentArticles = Article::published()

@@ -18,6 +18,9 @@
         @case('plus')
             <path d="M12 5v14"/><path d="M5 12h14"/>
             @break
+        @case('x')
+            <path d="m18 6-12 12"/><path d="m6 6 12 12"/>
+            @break
         @case('grip')
             <circle cx="8" cy="6" r="1" fill="currentColor"/><circle cx="16" cy="6" r="1" fill="currentColor"/>
             <circle cx="8" cy="12" r="1" fill="currentColor"/><circle cx="16" cy="12" r="1" fill="currentColor"/>

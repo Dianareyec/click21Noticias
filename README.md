@@ -40,7 +40,8 @@ Para el desarrollo local en Laragon se utilizan los valores MySQL de `.env.examp
 
 - **Noticias:** el editor reúne título, slug editable, contenido enriquecido, imagen de portada, texto alternativo, categoría, etiquetas, SEO y publicación en un solo formulario. Las categorías y etiquetas escritas ahí se crean al guardar.
 - **Perfiles:** el administrador crea perfiles con permisos de administrador, editor, autor (solo sus borradores) o gestor de estatus (solo publicar y retirar noticias). Las notas incluyen un campo de autor para la firma pública.
-- **Portada y secciones:** arrastra noticias publicadas entre los bloques de inicio o asígnalas con el selector accesible, marca la historia principal y guarda la distribución. Los bloques se pueden crear, renombrar, activar, pausar o eliminar.
+- **Portada y secciones:** elige una sola noticia principal; aparece una vez en la parte superior y no se repite en los bloques. Las demás noticias se pueden ordenar en secciones temáticas, que admiten varias historias y controles para quitarlas.
+- **Direcciones de noticias:** el slug se genera automáticamente a partir del título; al cambiar el título se actualiza y la dirección anterior redirige.
 - **Páginas temáticas:** cada categoría tiene su propia URL editable, por ejemplo `/seguridad`. Puedes cambiar el slug en el administrador de secciones; las URL anteriores redirigen automáticamente. Las noticias se consultan en `/noticias/mi-historia`.
 - **Multimedia:** las imágenes de portada y las imágenes insertadas desde TinyMCE se validan y almacenan en el disco público de Laravel.
 - **Boletín:** el pie de página permite suscribirse con consentimiento. Consulta y elimina direcciones desde `/admin/newsletter`; conectar un proveedor de correo permite enviar futuras ediciones.
