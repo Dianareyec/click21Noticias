@@ -27,8 +27,7 @@ class NewsroomTest extends TestCase
         $this->get('/')
             ->assertOk()
             ->assertSee($article->title)
-            ->assertSee('MÉXICO <span class="topline-dot">•</span>', false)
-            ->assertSee('EDICIÓN LOCAL <b>·</b> ESTADO DE MÉXICO', false);
+            ->assertSee('data-live-clock', false);
 
         $this->get('/seguridad')
             ->assertOk()
@@ -584,6 +583,23 @@ class NewsroomTest extends TestCase
             ->assertOk();
 
         $this->assertSame(2, substr_count($response->getContent(), 'data-password-toggle'));
+    }
+
+    public function test_legal_pages_and_custom_404_render_properly(): void
+    {
+        $this->get(route('legal.privacy'))
+            ->assertOk()
+            ->assertSee('Aviso de')
+            ->assertSee('Privacidad');
+
+        $this->get(route('legal.terms'))
+            ->assertOk()
+            ->assertSee('Términos y')
+            ->assertSee('Condiciones');
+
+        $this->get('/ruta-que-no-existe-404')
+            ->assertNotFound()
+            ->assertSee('EDICIÓN EXTRAVIADA · ERROR 404');
     }
 
     private function publishedArticle(?Category $category = null): Article

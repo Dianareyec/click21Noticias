@@ -63,6 +63,9 @@ Route::middleware('auth')->prefix('admin')->name('admin.')->group(function () {
     });
 });
 
+Route::get('/aviso-de-privacidad', [PublicNewsController::class, 'privacy'])->name('legal.privacy');
+Route::get('/terminos-y-condiciones', [PublicNewsController::class, 'terms'])->name('legal.terms');
+
 Route::get('/{slug}', [PublicNewsController::class, 'category'])
     ->where('slug', '[a-z0-9-]+')
     ->name('category.show');

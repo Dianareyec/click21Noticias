@@ -129,4 +129,14 @@ class PublicNewsController extends Controller
 
         return view('news.search', compact('articles', 'term'));
     }
+
+    public function privacy(): View
+    {
+        return view('news.privacy');
+    }
+
+    public function terms(): View
+    {
+        return view('news.terms');
+    }
 }

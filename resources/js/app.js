@@ -593,4 +593,135 @@ document.addEventListener('DOMContentLoaded', () => {
             }, 220);
         });
     }
+
+    const liveClock = document.querySelector('[data-live-clock]');
+    if (liveClock) {
+        const formatClock = () => {
+            const now = new Date();
+            liveClock.textContent = now.toLocaleTimeString('es-MX', {
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit',
+                hour12: false,
+            });
+            liveClock.setAttribute('datetime', now.toISOString());
+        };
+        formatClock();
+        window.setInterval(formatClock, 1000);
+    }
+
+    const paperToggle = document.querySelector('[data-paper-menu-toggle]');
+    const paperMenu = document.querySelector('[data-paper-menu]');
+    const paperLabel = document.querySelector('[data-paper-menu-label]');
+
+    if (paperToggle && paperMenu) {
+        let closeTimer = null;
+
+        const openPaperMenu = () => {
+            window.clearTimeout(closeTimer);
+            paperMenu.hidden = false;
+            paperMenu.classList.remove('is-closing');
+            void paperMenu.offsetHeight;
+            requestAnimationFrame(() => {
+                paperMenu.classList.add('is-open');
+            });
+            paperToggle.classList.add('is-open');
+            paperToggle.setAttribute('aria-expanded', 'true');
+            paperToggle.setAttribute('aria-label', 'Cerrar menú de secciones');
+            if (paperLabel) paperLabel.textContent = 'CERRAR';
+        };
+
+        const closePaperMenu = () => {
+            if (paperMenu.hidden) return;
+            paperMenu.classList.remove('is-open');
+            paperMenu.classList.add('is-closing');
+            paperToggle.classList.remove('is-open');
+            paperToggle.setAttribute('aria-expanded', 'false');
+            paperToggle.setAttribute('aria-label', 'Abrir menú de secciones');
+            if (paperLabel) paperLabel.textContent = 'MENÚ';
+            closeTimer = window.setTimeout(() => {
+                paperMenu.hidden = true;
+                paperMenu.classList.remove('is-closing');
+            }, 480);
+        };
+
+        paperToggle.addEventListener('click', () => {
+            if (paperToggle.getAttribute('aria-expanded') === 'true') {
+                closePaperMenu();
+            } else {
+                openPaperMenu();
+            }
+        });
+
+        document.addEventListener('keydown', (event) => {
+            if (event.key === 'Escape' && paperToggle.getAttribute('aria-expanded') === 'true') {
+                closePaperMenu();
+                paperToggle.focus();
+            }
+        });
+
+        document.addEventListener('click', (event) => {
+            if (
+                paperToggle.getAttribute('aria-expanded') === 'true'
+                && !paperMenu.contains(event.target)
+                && !paperToggle.contains(event.target)
+            ) {
+                closePaperMenu();
+            }
+        });
+    }
+
+    const penTotop = document.querySelector('[data-pen-totop]');
+    if (penTotop) {
+        const togglePenVisibility = () => {
+            const visible = window.scrollY > 300;
+            if (visible) {
+                penTotop.hidden = false;
+                requestAnimationFrame(() => penTotop.classList.add('is-visible'));
+            } else {
+                penTotop.classList.remove('is-visible');
+                window.setTimeout(() => {
+                    if (window.scrollY <= 300) penTotop.hidden = true;
+                }, 240);
+            }
+        };
+
+        window.addEventListener('scroll', togglePenVisibility, { passive: true });
+        togglePenVisibility();
+
+        penTotop.addEventListener('click', () => {
+            penTotop.classList.add('is-launching');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            window.setTimeout(() => penTotop.classList.remove('is-launching'), 550);
+        });
+    }
+
+    const cookieBanner = document.querySelector('[data-cookie-banner]');
+    const cookieAccept = document.querySelector('[data-cookie-accept]');
+    if (cookieBanner && cookieAccept) {
+        const storageKey = 'click21_cookie_consent';
+        let accepted = false;
+        try {
+            accepted = window.localStorage.getItem(storageKey) === '1';
+        } catch {
+            accepted = false;
+        }
+
+        if (!accepted) {
+            cookieBanner.hidden = false;
+            requestAnimationFrame(() => cookieBanner.classList.add('is-visible'));
+        }
+
+        cookieAccept.addEventListener('click', () => {
+            try {
+                window.localStorage.setItem(storageKey, '1');
+            } catch {
+                // Ignore storage restrictions.
+            }
+            cookieBanner.classList.remove('is-visible');
+            window.setTimeout(() => {
+                cookieBanner.hidden = true;
+            }, 260);
+        });
+    }
 });

@@ -4,12 +4,6 @@
 @section('meta_description', 'Noticias locales, historias de cultura y gastronomía, y voces de nuestra comunidad. Click 21, la ciudad de cerca.')
 
 @section('content')
-    <section class="edition-bar site-wrap" aria-label="Edición">
-        <span>EDICIÓN LOCAL <b>·</b> ESTADO DE MÉXICO</span>
-        <span>LECTURAS QUE NOS ACERCAN</span>
-        <a href="{{ route('news.search') }}">Explorar noticias @include('components.icon', ['name' => 'arrow-up-right', 'size' => 13])</a>
-    </section>
-
     @if($featured)
         <section class="lead-grid site-wrap" aria-labelledby="lead-title" data-reveal="up">
             <article class="lead-story">
