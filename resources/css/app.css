@@ -305,8 +305,15 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .role-descriptions strong { color: var(--ink); }
 .user-form { max-width: 720px; }
 .user-form-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
-.status-inline-form { display: grid; justify-items: start; gap: 4px; }
-.status-inline-form select { min-height: 38px; max-width: 150px; border: 1px solid var(--line); padding: 6px 8px; background: var(--white); font-size: 13px; }
+.status-inline-form { margin: 0; }
+.status-toggle { min-height: 40px; display: inline-flex; align-items: center; gap: 8px; border: 0; padding: 0; background: transparent; font-size: 12px; font-weight: 600; text-align: left; }
+.status-toggle-track { width: 36px; height: 21px; position: relative; flex: 0 0 auto; border-radius: 999px; background: #c8b18f; transition: background .18s ease; }
+.status-toggle-track::after { width: 15px; height: 15px; position: absolute; top: 3px; left: 3px; border-radius: 50%; background: white; box-shadow: 0 1px 3px rgba(0,0,0,.2); content: ""; transition: transform .18s ease; }
+.status-toggle.is-published { color: #416743; }
+.status-toggle.is-published .status-toggle-track { background: #6d9468; }
+.status-toggle.is-published .status-toggle-track::after { transform: translateX(15px); }
+.status-toggle.is-draft { color: #986333; }
+.status-toggle:focus-visible .status-toggle-track { outline: 2px solid var(--red); outline-offset: 3px; }
 .article-editor { display: grid; grid-template-columns: minmax(0, 1fr) 278px; align-items: start; gap: 18px; }
 .editor-main, .editor-sidebar { display: grid; gap: 16px; }
 .editor-panel { padding: 21px; }

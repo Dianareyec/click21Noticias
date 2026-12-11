@@ -94,7 +94,9 @@ class NewsroomTest extends TestCase
         $this->actingAs($editor)
             ->get(route('admin.dashboard'))
             ->assertOk()
-            ->assertSee('id="status-'.$article->id.'" name="status"', false)
+            ->assertSee('role="switch"', false)
+            ->assertSee('name="status"', false)
+            ->assertDontSee('<select id="status-'.$article->id.'"', false)
             ->assertDontSee('class="status-pill status-published"', false)
             ->assertSee('aria-label="Hacer noticia principal: '.$article->title.'"', false)
             ->assertDontSee('Hacer principal</span>', false);

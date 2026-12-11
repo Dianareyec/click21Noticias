@@ -35,12 +35,19 @@
                                 @can('changeStatus', $article)
                                     <form action="{{ route('admin.articles.status', $article) }}" method="post" class="status-inline-form">
                                         @csrf @method('PATCH')
-                                        <label class="sr-only" for="status-{{ $article->id }}">Cambiar estado de {{ $article->title }}</label>
-                                        <select id="status-{{ $article->id }}" name="status">
-                                            <option value="draft" @selected($article->status === 'draft')>Borrador</option>
-                                            <option value="published" @selected($article->status === 'published')>Publicada</option>
-                                        </select>
-                                        <button class="icon-action" type="submit">Guardar</button>
+                                        <button
+                                            class="status-toggle {{ $article->status === 'published' ? 'is-published' : 'is-draft' }}"
+                                            type="submit"
+                                            name="status"
+                                            value="{{ $article->status === 'published' ? 'draft' : 'published' }}"
+                                            role="switch"
+                                            aria-checked="{{ $article->status === 'published' ? 'true' : 'false' }}"
+                                            aria-label="{{ $article->status === 'published' ? 'Publicada. Cambiar a borrador' : 'Borrador. Publicar noticia' }}: {{ $article->title }}"
+                                            title="{{ $article->status === 'published' ? 'Cambiar a borrador' : 'Publicar noticia' }}"
+                                        >
+                                            <span class="status-toggle-track" aria-hidden="true"></span>
+                                            <span class="status-toggle-copy">{{ $article->status === 'published' ? 'Publicada' : 'Borrador' }}</span>
+                                        </button>
                                     </form>
                                 @else
                                     <span class="status-pill {{ $article->status === 'published' ? 'status-published' : 'status-draft' }}">{{ $article->status === 'published' ? 'Publicada' : 'Borrador' }}</span>
