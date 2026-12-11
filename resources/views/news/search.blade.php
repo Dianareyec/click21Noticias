@@ -12,7 +12,8 @@
         <form class="search-form search-form-large" action="{{ route('news.search') }}" method="get" role="search">
             <label class="sr-only" for="results-search">Buscar otra historia</label>
             <input id="results-search" type="search" name="q" value="{{ $term }}" placeholder="¿Qué historia buscas?">
-            <button type="submit">Buscar @include('components.icon', ['name' => 'arrow-right', 'size' => 15])</button>
+            <button class="search-clear" type="button" data-search-clear aria-label="Limpiar búsqueda" title="Limpiar búsqueda" hidden>@include('components.icon', ['name' => 'x', 'size' => 15])</button>
+            <button class="search-submit" type="submit">Buscar @include('components.icon', ['name' => 'arrow-right', 'size' => 15])</button>
         </form>
     </section>
     <section class="latest-section site-wrap">

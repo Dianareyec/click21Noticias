@@ -12,7 +12,8 @@
             <form class="search-form search-form-large error-search" action="{{ route('news.search') }}" method="get" role="search">
                 <label class="sr-only" for="error-search">Buscar noticias</label>
                 <input id="error-search" type="search" name="q" placeholder="Buscar una historia en Click 21…">
-                <button type="submit">Buscar @include('components.icon', ['name' => 'search', 'size' => 16])</button>
+                <button class="search-clear" type="button" data-search-clear aria-label="Limpiar búsqueda" title="Limpiar búsqueda" hidden>@include('components.icon', ['name' => 'x', 'size' => 15])</button>
+                <button class="search-submit" type="submit">Buscar @include('components.icon', ['name' => 'search', 'size' => 16])</button>
             </form>
 
             <div class="error-actions">

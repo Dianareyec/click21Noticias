@@ -41,13 +41,24 @@
 <body class="news-site">
     <div class="topline">
         <div class="site-wrap topline-inner">
+            <span class="topline-note">Las historias que nos conectan.</span>
             <span class="topline-date">
                 <span class="topline-date-full">{{ now()->translatedFormat('l, d \d\e F \d\e Y') }}</span>
                 <span class="topline-date-short">{{ now()->translatedFormat('d M Y') }}</span>
                 <span class="topline-dot">•</span>
                 <time class="topline-clock" data-live-clock datetime="{{ now()->toAtomString() }}">{{ now()->format('H:i:s') }}</time>
             </span>
-            <span class="topline-note">Las historias que nos conectan.</span>
+            @if($socials->isNotEmpty())
+                <nav class="topline-socials" aria-label="Redes sociales de Click 21">
+                    @foreach($socials as $network => $url)
+                        <a href="{{ $url }}" aria-label="Click 21 en {{ ucfirst($network) }}" target="_blank" rel="noopener noreferrer">
+                            @include('components.icon', ['name' => $network, 'size' => 14])
+                        </a>
+                    @endforeach
+                </nav>
+            @else
+                <span class="topline-spacer" aria-hidden="true"></span>
+            @endif
         </div>
     </div>
     <div class="masthead-shell">
@@ -61,7 +72,8 @@
             <form class="search-form" action="{{ route('news.search') }}" method="get" role="search">
                 <label class="sr-only" for="site-search">Buscar noticias</label>
                 <input id="site-search" type="search" name="q" value="{{ request('q') }}" placeholder="Buscar historias…">
-                <button aria-label="Buscar" type="submit">@include('components.icon', ['name' => 'search', 'size' => 17])</button>
+                <button class="search-clear" type="button" data-search-clear aria-label="Limpiar búsqueda" title="Limpiar búsqueda" hidden>@include('components.icon', ['name' => 'x', 'size' => 14])</button>
+                <button class="search-submit" aria-label="Buscar" type="submit">@include('components.icon', ['name' => 'search', 'size' => 17])</button>
             </form>
             @if($socials->isNotEmpty())
                 <nav class="social-links social-links-header" aria-label="Síguenos en redes sociales">
@@ -138,7 +150,8 @@
                 <form class="search-form newspaper-search" action="{{ route('news.search') }}" method="get" role="search">
                     <label class="sr-only" for="mobile-site-search">Buscar noticias</label>
                     <input id="mobile-site-search" type="search" name="q" value="{{ request('q') }}" placeholder="Buscar historias…">
-                    <button aria-label="Buscar" type="submit">@include('components.icon', ['name' => 'search', 'size' => 17])</button>
+                    <button class="search-clear" type="button" data-search-clear aria-label="Limpiar búsqueda" title="Limpiar búsqueda" hidden>@include('components.icon', ['name' => 'x', 'size' => 14])</button>
+                    <button class="search-submit" aria-label="Buscar" type="submit">@include('components.icon', ['name' => 'search', 'size' => 17])</button>
                 </form>
                 <nav class="newspaper-nav" aria-label="Menú móvil de secciones">
                     <a href="{{ route('home') }}" class="{{ request()->routeIs('home') ? 'is-current' : '' }}">
@@ -210,8 +223,12 @@
                     <a href="{{ route('category.show', $navCategory->slug) }}">{{ $navCategory->name }}</a>
                 @endforeach
                 <a href="{{ route('news.search') }}">Últimas noticias</a>
+            </nav>
+            <nav class="footer-nav" aria-label="Información y enlaces">
+                <h2>Información</h2>
                 <a href="{{ route('legal.privacy') }}">Aviso de privacidad</a>
                 <a href="{{ route('legal.terms') }}">Términos y condiciones</a>
+                <a href="{{ auth()->check() ? route('admin.dashboard') : route('admin.login') }}">{{ auth()->check() ? 'Ir al panel editorial' : 'Acceso editorial' }}</a>
             </nav>
             <section class="footer-newsletter" aria-labelledby="footer-newsletter-title">
                 <span class="eyebrow">EL PULSO LOCAL</span>

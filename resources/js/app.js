@@ -724,4 +724,22 @@ document.addEventListener('DOMContentLoaded', () => {
             }, 260);
         });
     }
+
+    document.querySelectorAll('.search-form').forEach((form) => {
+        const input = form.querySelector('input[type="search"]');
+        const clearBtn = form.querySelector('[data-search-clear]');
+        if (!input || !clearBtn) return;
+
+        const syncClear = () => {
+            clearBtn.hidden = input.value.length === 0;
+        };
+
+        syncClear();
+        input.addEventListener('input', syncClear);
+        clearBtn.addEventListener('click', () => {
+            input.value = '';
+            syncClear();
+            input.focus();
+        });
+    });
 });
