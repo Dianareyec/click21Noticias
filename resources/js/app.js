@@ -1,4 +1,5 @@
 import './bootstrap';
+import { animate } from 'motion/mini';
 
 const slugify = (value) => value
     .normalize('NFD')
@@ -9,6 +10,34 @@ const slugify = (value) => value
     .replace(/^-+|-+$/g, '');
 
 document.addEventListener('DOMContentLoaded', () => {
+    const revealElements = document.querySelectorAll('[data-reveal]');
+
+    if (
+        revealElements.length
+        && 'IntersectionObserver' in window
+        && !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    ) {
+        const revealObserver = new IntersectionObserver((entries, observer) => {
+            entries.forEach((entry) => {
+                if (!entry.isIntersecting) return;
+
+                animate(entry.target, {
+                    opacity: [0, 1],
+                    transform: ['translateY(18px)', 'translateY(0px)'],
+                }, {
+                    duration: 0.55,
+                    ease: 'ease-out',
+                });
+                observer.unobserve(entry.target);
+            });
+        }, {
+            rootMargin: '0px 0px -48px 0px',
+            threshold: 0.12,
+        });
+
+        revealElements.forEach((element) => revealObserver.observe(element));
+    }
+
     const title = document.querySelector('[data-slug-source]');
     const slug = document.querySelector('[data-slug-target]');
     let slugEdited = Boolean(slug?.value);
@@ -228,4 +257,28 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         });
     }
+
+    document.querySelectorAll('[data-share-button]').forEach((button) => {
+        const feedback = button.parentElement.parentElement.querySelector('[data-share-feedback]');
+        button.hidden = !navigator.share && !navigator.clipboard?.writeText;
+
+        button.addEventListener('click', async () => {
+            try {
+                if (navigator.share) {
+                    await navigator.share({
+                        title: button.dataset.shareTitle,
+                        url: button.dataset.shareUrl,
+                    });
+                    return;
+                }
+
+                await navigator.clipboard.writeText(button.dataset.shareUrl);
+                feedback.textContent = 'Enlace copiado. ¡Gracias por compartir!';
+            } catch (error) {
+                if (error.name !== 'AbortError') {
+                    feedback.textContent = 'No se pudo compartir el enlace. Intenta de nuevo.';
+                }
+            }
+        });
+    });
 });

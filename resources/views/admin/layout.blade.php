@@ -20,7 +20,7 @@
             <span class="brand-name">CLICK <b>21</b><small>PANEL EDITORIAL</small></span>
         </a>
         <div class="admin-top-actions">
-            <a href="{{ route('home') }}" target="_blank" rel="noopener">Ver sitio <span aria-hidden="true">↗</span></a>
+            <a href="{{ route('home') }}" target="_blank" rel="noopener">Ver sitio @include('components.icon', ['name' => 'arrow-up-right', 'size' => 13])</a>
             <span class="admin-user">{{ auth()->user()->name }}</span>
             <form action="{{ route('admin.logout') }}" method="post">@csrf<button class="logout-button" type="submit">Salir</button></form>
         </div>
@@ -29,7 +29,8 @@
         <aside class="admin-sidebar" aria-label="Navegación editorial">
             <span class="sidebar-label">REDACCIÓN</span>
             <a class="sidebar-link {{ request()->routeIs('admin.dashboard') ? 'is-current' : '' }}" href="{{ route('admin.dashboard') }}"><span aria-hidden="true">▤</span> Noticias <span class="sidebar-count">{{ \App\Models\Article::count() }}</span></a>
-            <a class="sidebar-link {{ request()->routeIs('admin.organize') ? 'is-current' : '' }}" href="{{ route('admin.organize') }}"><span aria-hidden="true">⌘</span> Portada y secciones</a>
+            <a class="sidebar-link {{ request()->routeIs('admin.organize') ? 'is-current' : '' }}" href="{{ route('admin.organize') }}"><span aria-hidden="true">@include('components.icon', ['name' => 'grip', 'size' => 16])</span> Portada y secciones</a>
+            <a class="sidebar-link {{ request()->routeIs('admin.newsletter.*') ? 'is-current' : '' }}" href="{{ route('admin.newsletter.index') }}"><span aria-hidden="true">@include('components.icon', ['name' => 'send', 'size' => 15])</span> Boletín <span class="sidebar-count">{{ \App\Models\NewsletterSubscriber::count() }}</span></a>
             <div class="sidebar-note"><strong>Tu espacio de noticias.</strong><p>Escribe, organiza y comparte las historias que hacen comunidad.</p></div>
             <span class="sidebar-bottom">CLICK 21 NOTICIAS · {{ now()->year }}</span>
         </aside>

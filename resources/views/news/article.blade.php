@@ -13,7 +13,7 @@
             @endif
             <span aria-current="page">{{ $article->title }}</span>
         </nav>
-        <header class="article-header">
+        <header class="article-header" data-reveal="up">
             <div class="story-kicker">
                 @if($article->category)
                     <a href="{{ route('category.show', $article->category->slug) }}">{{ $article->category->name }}</a>
@@ -29,7 +29,7 @@
             </div>
         </header>
         @if($article->featured_image)
-            <figure class="article-cover">
+            <figure class="article-cover" data-reveal="up">
                 <img src="{{ $article->featured_image_url }}" alt="{{ $article->image_alt ?: $article->title }}">
                 @if($article->image_alt)<figcaption>{{ $article->image_alt }}</figcaption>@endif
             </figure>
@@ -39,6 +39,16 @@
             <aside class="article-sidebar">
                 <span class="eyebrow">UNA HISTORIA CLICK 21</span>
                 <p>Las voces, lugares y momentos que hacen comunidad.</p>
+                <div class="article-share">
+                    <span class="eyebrow">COMPARTE ESTA HISTORIA</span>
+                    <nav class="share-links" aria-label="Compartir esta noticia">
+                        <a href="https://www.facebook.com/sharer/sharer.php?u={{ urlencode(route('news.article', $article->slug)) }}" aria-label="Compartir en Facebook" target="_blank" rel="noopener noreferrer">@include('components.icon', ['name' => 'facebook', 'size' => 17])</a>
+                        <a href="https://twitter.com/intent/tweet?url={{ urlencode(route('news.article', $article->slug)) }}&text={{ urlencode($article->title) }}" aria-label="Compartir en X" target="_blank" rel="noopener noreferrer">@include('components.icon', ['name' => 'x', 'size' => 16])</a>
+                        <a href="https://wa.me/?text={{ urlencode($article->title.' '.route('news.article', $article->slug)) }}" aria-label="Compartir por WhatsApp" target="_blank" rel="noopener noreferrer">@include('components.icon', ['name' => 'whatsapp', 'size' => 17])</a>
+                        <button type="button" class="share-copy" data-share-button data-share-title="{{ $article->title }}" data-share-url="{{ route('news.article', $article->slug) }}" aria-label="Compartir esta noticia" hidden>@include('components.icon', ['name' => 'share', 'size' => 16])</button>
+                    </nav>
+                    <p class="share-feedback" role="status" aria-live="polite" data-share-feedback></p>
+                </div>
                 @if($article->tags->isNotEmpty())
                     <div class="tag-list" aria-label="Etiquetas">
                         @foreach($article->tags as $tag)<span>#{{ $tag->name }}</span>@endforeach

@@ -4,11 +4,19 @@ Sitio editorial en español construido con Laravel 13, Blade, Tailwind CSS 4, Ja
 
 ## Requisitos
 
-- PHP 8.3 o posterior y Composer.
+- PHP 8.3 o posterior, Composer y la extensión `pdo_mysql`.
+- MySQL 8.0 o posterior.
 - Node.js 20.19 o posterior y npm.
-- SQLite para desarrollo (incluido por defecto) o MySQL.
 
 ## Instalación local
+
+Crea la base de datos en MySQL antes de ejecutar las migraciones:
+
+```sql
+CREATE DATABASE click21_noticias CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+```
+
+Configura `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME` y `DB_PASSWORD` en `.env`; el proyecto se conecta a MySQL por defecto.
 
 ```bash
 composer install
@@ -26,7 +34,7 @@ En Windows PowerShell, usa `Copy-Item .env.example .env` solo cuando todavía no
 
 Abre `http://127.0.0.1:8000`. El comando `php artisan click21:admin` crea el acceso editorial de forma interactiva y solicita una contraseña de al menos 12 caracteres. El panel está en `/admin`.
 
-Para usar MySQL, cambia `DB_CONNECTION`, `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME` y `DB_PASSWORD` en `.env` antes de migrar.
+Para el desarrollo local en Laragon se utilizan los valores MySQL de `.env.example`. En otros entornos, ajusta las credenciales de `.env` a las de tu servidor.
 
 ## Cómo funciona el panel
 
@@ -34,6 +42,9 @@ Para usar MySQL, cambia `DB_CONNECTION`, `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `D
 - **Portada y secciones:** arrastra noticias publicadas entre los bloques de inicio o asígnalas con el selector accesible, marca la historia principal y guarda la distribución. Los bloques se pueden crear, renombrar, activar, pausar o eliminar.
 - **Páginas temáticas:** cada categoría tiene su propia URL editable, por ejemplo `/seguridad`. Puedes cambiar el slug en el administrador de secciones; las URL anteriores redirigen automáticamente. Las noticias se consultan en `/noticias/mi-historia`.
 - **Multimedia:** las imágenes de portada y las imágenes insertadas desde TinyMCE se validan y almacenan en el disco público de Laravel.
+- **Boletín:** el pie de página permite suscribirse con consentimiento. Consulta y elimina direcciones desde `/admin/newsletter`; conectar un proveedor de correo permite enviar futuras ediciones.
+- **Redes sociales:** configura tus perfiles oficiales con `SOCIAL_INSTAGRAM`, `SOCIAL_FACEBOOK`, `SOCIAL_YOUTUBE` y `SOCIAL_TIKTOK` en `.env`. Se muestran únicamente enlaces HTTPS válidos. Cada noticia incluye controles SVG para compartir en Facebook, X y WhatsApp.
+- **Animaciones:** Motion Mini añade transiciones de entrada livianas al contenido al desplazarse y respeta la preferencia del dispositivo por reducir el movimiento.
 
 ## Verificación
 
@@ -42,4 +53,4 @@ php artisan test
 npm run build
 ```
 
-El proyecto usa SQLite local para que la primera instalación funcione sin configurar un servidor de base de datos. Antes de publicar, configura credenciales, `APP_URL`, `APP_DEBUG=false`, HTTPS, permisos de almacenamiento y una base de datos de producción.
+Los tests utilizan SQLite en memoria; la aplicación y la instalación local usan MySQL. Antes de publicar, configura credenciales, `APP_URL`, `APP_DEBUG=false`, HTTPS, permisos de almacenamiento y un proveedor de correo.

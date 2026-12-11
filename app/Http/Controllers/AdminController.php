@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Article;
 use App\Models\Category;
 use App\Models\HomepageSection;
+use App\Models\NewsletterSubscriber;
 use App\Models\Tag;
 use App\Support\ArticleHtmlSanitizer;
 use Illuminate\Http\JsonResponse;
@@ -31,6 +32,7 @@ class AdminController extends Controller
             'published' => Article::published()->count(),
             'drafts' => Article::where('status', 'draft')->count(),
             'categories' => Category::count(),
+            'subscribers' => NewsletterSubscriber::count(),
         ];
 
         return view('admin.dashboard', compact('articles', 'counts'));

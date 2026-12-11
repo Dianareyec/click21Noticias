@@ -76,10 +76,19 @@ return new class extends Migration
             $table->timestamps();
             $table->unique(['resource_type', 'old_slug']);
         });
+
+        Schema::create('newsletter_subscribers', function (Blueprint $table) {
+            $table->id();
+            $table->string('email', 254)->unique();
+            $table->timestamp('consented_at');
+            $table->timestamp('subscribed_at')->useCurrent();
+            $table->timestamps();
+        });
     }
 
     public function down(): void
     {
+        Schema::dropIfExists('newsletter_subscribers');
         Schema::dropIfExists('slug_redirects');
         Schema::dropIfExists('homepage_section_article');
         Schema::dropIfExists('homepage_sections');

@@ -55,18 +55,27 @@
             <form class="search-form" action="{{ route('news.search') }}" method="get" role="search">
                 <label class="sr-only" for="site-search">Buscar noticias</label>
                 <input id="site-search" type="search" name="q" value="{{ request('q') }}" placeholder="Buscar historias…">
-                <button aria-label="Buscar" type="submit"><span aria-hidden="true">⌕</span></button>
+                <button aria-label="Buscar" type="submit">@include('components.icon', ['name' => 'search', 'size' => 17])</button>
             </form>
-            <a class="admin-link" href="{{ route('admin.login') }}">Acceso editorial <span aria-hidden="true">↗</span></a>
+            @if($socials->isNotEmpty())
+                <nav class="social-links social-links-header" aria-label="Síguenos en redes sociales">
+                    @foreach($socials as $network => $url)
+                        <a href="{{ $url }}" aria-label="Click 21 en {{ ucfirst($network) }}" target="_blank" rel="noopener noreferrer">
+                            @include('components.icon', ['name' => $network, 'size' => 16])
+                        </a>
+                    @endforeach
+                </nav>
+            @endif
+            <a class="admin-link" href="{{ route('admin.login') }}">Acceso editorial @include('components.icon', ['name' => 'arrow-up-right', 'size' => 12])</a>
         </div>
     </header>
     <nav class="main-nav" aria-label="Secciones principales">
         <div class="site-wrap main-nav-inner">
-            <a class="nav-home" href="{{ route('home') }}" aria-label="Inicio">⌂</a>
-            @foreach(($categories ?? \App\Models\Category::where('is_active', true)->orderBy('name')->get()) as $navCategory)
+            <a class="nav-home" href="{{ route('home') }}" aria-label="Inicio">@include('components.icon', ['name' => 'home', 'size' => 18])</a>
+            @foreach($categories as $navCategory)
                 <a href="{{ route('category.show', $navCategory->slug) }}">{{ $navCategory->name }}</a>
             @endforeach
-            <a href="{{ route('news.search') }}" class="nav-latest">LO ÚLTIMO <span aria-hidden="true">↗</span></a>
+            <a href="{{ route('news.search') }}" class="nav-latest">LO ÚLTIMO @include('components.icon', ['name' => 'arrow-up-right', 'size' => 12])</a>
         </div>
     </nav>
     <main>
@@ -74,12 +83,58 @@
     </main>
     <footer class="site-footer">
         <div class="site-wrap footer-inner">
-            <a class="brand brand-footer" href="{{ route('home') }}">
-                <span class="brand-mark">C<span>21</span></span>
-                <span class="brand-name">CLICK <b>21</b><small>NOTICIAS · CULTURA · CIUDAD</small></span>
-            </a>
-            <p>Historias locales, contadas desde cerca.</p>
-            <span>© {{ now()->year }} Click 21 Noticias</span>
+            <div class="footer-about">
+                <a class="brand brand-footer" href="{{ route('home') }}">
+                    <span class="brand-mark">C<span>21</span></span>
+                    <span class="brand-name">CLICK <b>21</b><small>NOTICIAS · CULTURA · CIUDAD</small></span>
+                </a>
+                <p>Las historias de nuestra comunidad, contadas con cercanía, curiosidad y una mirada local.</p>
+                @if($socials->isNotEmpty())
+                    <nav class="social-links social-links-footer" aria-label="Redes sociales de Click 21">
+                        @foreach($socials as $network => $url)
+                            <a href="{{ $url }}" aria-label="Visitar Click 21 en {{ ucfirst($network) }}" target="_blank" rel="noopener noreferrer">
+                                @include('components.icon', ['name' => $network, 'size' => 17])
+                            </a>
+                        @endforeach
+                    </nav>
+                @endif
+            </div>
+            <nav class="footer-nav" aria-label="Explorar secciones">
+                <h2>Explora</h2>
+                <a href="{{ route('home') }}">Inicio</a>
+                @foreach(($categories ?? collect()) as $navCategory)
+                    <a href="{{ route('category.show', $navCategory->slug) }}">{{ $navCategory->name }}</a>
+                @endforeach
+                <a href="{{ route('news.search') }}">Últimas noticias</a>
+            </nav>
+            <section class="footer-newsletter" aria-labelledby="footer-newsletter-title">
+                <span class="eyebrow">EL PULSO LOCAL</span>
+                <h2 id="footer-newsletter-title">Lo bueno también se comparte.</h2>
+                <p>Apúntate y descubre historias nuevas en tu correo.</p>
+                <form action="{{ route('newsletter.store') }}" method="post" class="footer-subscribe-form">
+                    @csrf
+                    <label class="sr-only" for="newsletter-email">Tu correo electrónico</label>
+                    <div class="subscribe-input">
+                        <input id="newsletter-email" type="email" name="email" value="{{ old('email') }}" placeholder="tu@correo.com" maxlength="254" autocomplete="email" required>
+                        <button aria-label="Suscribirme al boletín" type="submit">@include('components.icon', ['name' => 'arrow-right', 'size' => 18])</button>
+                    </div>
+                    @error('email')<span class="field-error" role="alert">{{ $message }}</span>@enderror
+                    @error('consent')<span class="field-error" role="alert">{{ $message }}</span>@enderror
+                    <label class="newsletter-consent">
+                        <input type="checkbox" name="consent" value="1" required @checked(old('consent'))>
+                        <span>Acepto recibir el boletín por correo.</span>
+                    </label>
+                    @if(session('newsletter_status'))
+                        <p class="newsletter-feedback" role="status">{{ session('newsletter_status') }}</p>
+                    @endif
+                </form>
+            </section>
+        </div>
+        <div class="footer-bottom">
+            <div class="site-wrap footer-bottom-inner">
+                <span>© {{ now()->year }} Click 21 Noticias · Hecho para nuestra comunidad.</span>
+                <a href="{{ route('admin.login') }}">Acceso editorial</a>
+            </div>
         </div>
     </footer>
 </body>

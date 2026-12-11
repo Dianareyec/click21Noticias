@@ -8,8 +8,8 @@
 
 @section('content')
     <div class="admin-page-heading">
-        <div><a class="back-home" href="{{ route('admin.dashboard') }}">← Todas las noticias</a><span class="eyebrow">ESCRITURA EDITORIAL</span><h1>{{ $article->exists ? 'Editar historia' : 'Una historia nueva.' }}</h1><p>Cuéntala con claridad. Nosotros te ayudamos a llevarla más lejos.</p></div>
-        @if($article->exists && $article->status === 'published')<a class="button button-outline" href="{{ route('news.article', $article->slug) }}" target="_blank" rel="noopener">Ver publicada <span aria-hidden="true">↗</span></a>@endif
+        <div><a class="back-home" href="{{ route('admin.dashboard') }}">@include('components.icon', ['name' => 'arrow-left', 'size' => 13]) Todas las noticias</a><span class="eyebrow">ESCRITURA EDITORIAL</span><h1>{{ $article->exists ? 'Editar historia' : 'Una historia nueva.' }}</h1><p>Cuéntala con claridad. Nosotros te ayudamos a llevarla más lejos.</p></div>
+        @if($article->exists && $article->status === 'published')<a class="button button-outline" href="{{ route('news.article', $article->slug) }}" target="_blank" rel="noopener">Ver publicada @include('components.icon', ['name' => 'arrow-up-right', 'size' => 13])</a>@endif
     </div>
     <form class="article-editor editor-form" action="{{ $article->exists ? route('admin.articles.update', $article) : route('admin.articles.store') }}" method="post" enctype="multipart/form-data">
         @csrf
@@ -65,7 +65,7 @@
                 <input id="published_at" name="published_at" type="datetime-local" value="{{ old('published_at', $article->published_at?->format('Y-m-d\TH:i')) }}">
                 <span class="field-hint">Déjala vacía para usar la fecha actual.</span>
                 <label class="checkbox-label feature-check"><input type="checkbox" name="is_featured" value="1" @checked(old('is_featured', $article->is_featured))><span><strong>Hacer noticia principal</strong><small>Destacarla en lo más alto de la portada.</small></span></label>
-                <button class="button button-red button-full" type="submit">{{ $article->exists ? 'Guardar cambios' : 'Guardar noticia' }} <span aria-hidden="true">→</span></button>
+                <button class="button button-red button-full" type="submit">{{ $article->exists ? 'Guardar cambios' : 'Guardar noticia' }} @include('components.icon', ['name' => 'arrow-right', 'size' => 15])</button>
                 <a class="button button-quiet button-full" href="{{ route('admin.dashboard') }}">Cancelar</a>
             </section>
             <section class="admin-panel editor-panel">
@@ -78,7 +78,7 @@
                     @endforeach
                 </select>
                 <details class="inline-category">
-                    <summary>＋ Crear sección o página</summary>
+                    <summary>@include('components.icon', ['name' => 'plus', 'size' => 14]) Crear sección o página</summary>
                     <label for="new_category_name">Nombre de la nueva sección</label>
                     <input id="new_category_name" name="new_category_name" maxlength="80" value="{{ old('new_category_name') }}" placeholder="Ej. Seguridad" data-category-name>
                     <label for="new_category_slug">Dirección de la página</label>

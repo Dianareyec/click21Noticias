@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="{{ $size }}" height="{{ $size }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+    @switch($name)
+        @case('arrow-right')
+            <path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>
+            @break
+        @case('arrow-up-right')
+            <path d="M7 17 17 7"/><path d="M7 7h10v10"/>
+            @break
+        @case('arrow-left')
+            <path d="M19 12H5"/><path d="m12 19-7-7 7-7"/>
+            @break
+        @case('search')
+            <circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.5 4.5"/>
+            @break
+        @case('home')
+            <path d="m3 10 9-7 9 7"/><path d="M5 9.5V21h14V9.5"/><path d="M9 21v-7h6v7"/>
+            @break
+        @case('plus')
+            <path d="M12 5v14"/><path d="M5 12h14"/>
+            @break
+        @case('grip')
+            <circle cx="8" cy="6" r="1" fill="currentColor"/><circle cx="16" cy="6" r="1" fill="currentColor"/>
+            <circle cx="8" cy="12" r="1" fill="currentColor"/><circle cx="16" cy="12" r="1" fill="currentColor"/>
+            <circle cx="8" cy="18" r="1" fill="currentColor"/><circle cx="16" cy="18" r="1" fill="currentColor"/>
+            @break
+        @case('star')
+            <path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9L12 3Z"/>
+            @break
+        @case('share')
+            <circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/>
+            <path d="m8.2 10.8 7.6-4.5"/><path d="m8.2 13.2 7.6 4.5"/>
+            @break
+        @case('send')
+            <path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/>
+            @break
+        @case('instagram')
+            <rect x="3" y="3" width="18" height="18" rx="5"/>
+            <circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".75" fill="currentColor" stroke="none"/>
+            @break
+        @case('facebook')
+            <path d="M14 8h3V4h-3a5 5 0 0 0-5 5v3H6v4h3v5h4v-5h3l1-4h-4V9a1 1 0 0 1 1-1Z"/>
+            @break
+        @case('youtube')
+            <rect x="2.5" y="5" width="19" height="14" rx="4"/>
+            <path d="m10 9 5 3-5 3z" fill="currentColor" stroke="none"/>
+            @break
+        @case('tiktok')
+            <path d="M15 4v10.5a4.5 4.5 0 1 1-4-4.47"/><path d="M15 4c.6 3.2 2.3 5.1 5 5.5"/>
+            @break
+        @case('x')
+            <path d="M4 4 20 20"/><path d="M20 4 4 20"/>
+            @break
+        @case('whatsapp')
+            <path d="M20.2 11.6a8.2 8.2 0 0 1-12.1 7.1L3 20l1.4-4.8a8.2 8.2 0 1 1 15.8-3.6Z"/>
+            <path d="M9 8.6c.3-.5.6-.5.9-.5.2 0 .4 0 .6.5l.8 1.8c.1.3.1.5-.1.7l-.6.7c-.2.2-.1.4 0 .6.4.7 1.2 1.5 2 1.9.2.1.4.1.6-.1l.8-1c.2-.2.4-.2.7-.1l1.7.8c.3.1.4.3.4.5 0 .2-.2 1.1-.7 1.6-.5.5-1.3.7-2 .5a9.9 9.9 0 0 1-3.7-2.1 10.8 10.8 0 0 1-2.4-3c-.7-1.4 0-2.3.4-2.8Z"/>
+            @break
+        @default
+            <circle cx="12" cy="12" r="9"/>
+    @endswitch
+</svg>

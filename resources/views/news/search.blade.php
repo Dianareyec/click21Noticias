@@ -12,7 +12,7 @@
         <form class="search-form search-form-large" action="{{ route('news.search') }}" method="get" role="search">
             <label class="sr-only" for="results-search">Buscar otra historia</label>
             <input id="results-search" type="search" name="q" value="{{ $term }}" placeholder="¿Qué historia buscas?">
-            <button type="submit">Buscar <span aria-hidden="true">→</span></button>
+            <button type="submit">Buscar @include('components.icon', ['name' => 'arrow-right', 'size' => 15])</button>
         </form>
     </section>
     <section class="latest-section site-wrap">

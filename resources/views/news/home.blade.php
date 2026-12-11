@@ -7,11 +7,11 @@
     <section class="edition-bar site-wrap" aria-label="Edición">
         <span>EDICIÓN LOCAL <b>·</b> NUEVO LEÓN</span>
         <span>LECTURAS QUE NOS ACERCAN</span>
-        <a href="{{ route('news.search') }}">Explorar noticias <span aria-hidden="true">↗</span></a>
+        <a href="{{ route('news.search') }}">Explorar noticias @include('components.icon', ['name' => 'arrow-up-right', 'size' => 13])</a>
     </section>
 
     @if($featured)
-        <section class="lead-grid site-wrap" aria-labelledby="lead-title">
+        <section class="lead-grid site-wrap" aria-labelledby="lead-title" data-reveal="up">
             <article class="lead-story">
                 <a class="lead-image" href="{{ route('news.article', $featured->slug) }}" tabindex="-1" aria-hidden="true">
                     @if($featured->featured_image)
@@ -30,13 +30,13 @@
                     </div>
                     <h1 id="lead-title"><a href="{{ route('news.article', $featured->slug) }}">{{ $featured->title }}</a></h1>
                     <p>{{ $featured->excerpt }}</p>
-                    <a class="read-link" href="{{ route('news.article', $featured->slug) }}">Leer historia <span aria-hidden="true">→</span></a>
+                    <a class="read-link" href="{{ route('news.article', $featured->slug) }}">Leer historia @include('components.icon', ['name' => 'arrow-right', 'size' => 15])</a>
                 </div>
             </article>
             <aside class="lead-aside" aria-label="Más historias">
                 <div class="aside-heading"><span>PARA EMPEZAR</span><span class="aside-heading-rule"></span></div>
                 @foreach($recentArticles->take(3) as $index => $asideArticle)
-                    <article class="aside-story">
+                    <article class="aside-story" data-reveal="up">
                         <a class="aside-image" href="{{ route('news.article', $asideArticle->slug) }}" tabindex="-1" aria-hidden="true">
                             @if($asideArticle->featured_image)
                                 <img src="{{ $asideArticle->featured_image_url }}" alt="" loading="lazy">
@@ -69,9 +69,9 @@
     @endif
 
     <section class="latest-section site-wrap" aria-labelledby="latest-title">
-        <div class="section-title-row">
+        <div class="section-title-row" data-reveal="up">
             <div><span class="eyebrow">RECIÉN CONTADO</span><h2 id="latest-title">Lo último</h2></div>
-            <a class="text-link" href="{{ route('news.search') }}">Ver todas las noticias <span aria-hidden="true">→</span></a>
+            <a class="text-link" href="{{ route('news.search') }}">Ver todas las noticias @include('components.icon', ['name' => 'arrow-right', 'size' => 15])</a>
         </div>
         <div class="story-grid story-grid-three">
             @forelse($recentArticles->take(3) as $card)
@@ -85,9 +85,9 @@
     @foreach($sections as $section)
         @if($section->articles->isNotEmpty())
             <section class="channel-section site-wrap" aria-labelledby="section-{{ $section->id }}">
-                <div class="section-title-row">
+                <div class="section-title-row" data-reveal="up">
                     <div><span class="eyebrow">EN LA COMUNIDAD</span><h2 id="section-{{ $section->id }}">{{ $section->name }}</h2></div>
-                    <a class="text-link" href="{{ route('news.search') }}">Descubrir más <span aria-hidden="true">→</span></a>
+                    <a class="text-link" href="{{ route('news.search') }}">Descubrir más @include('components.icon', ['name' => 'arrow-right', 'size' => 15])</a>
                 </div>
                 <div class="story-grid story-grid-three">
                     @foreach($section->articles as $card)
@@ -100,8 +100,8 @@
 
     <section class="newsletter-band">
         <div class="site-wrap newsletter-inner">
-            <div><span class="eyebrow">UN MOMENTO PARA PONERNOS AL DÍA</span><h2>La ciudad, en buenas historias.</h2></div>
-            <a class="button button-dark" href="{{ route('news.search') }}">Explorar el archivo <span aria-hidden="true">↗</span></a>
+            <div><span class="eyebrow">UN MOMENTO PARA PONERNOS AL DÍA</span><h2>La ciudad, en buenas historias.</h2><p>Un resumen local que vale la pena leer, directo a tu correo.</p></div>
+            <a class="button button-dark" href="#footer-newsletter-title">Apuntarme al boletín @include('components.icon', ['name' => 'arrow-right', 'size' => 16])</a>
         </div>
     </section>
 @endsection

@@ -5,11 +5,11 @@
 @section('content')
     <div class="admin-page-heading">
         <div><span class="eyebrow">ELIGE QUÉ VE TU COMUNIDAD</span><h1>Portada y secciones</h1><p>Arrastra las historias a donde quieras verlas. La noticia principal sale primero.</p></div>
-        <a class="button button-outline" href="{{ route('home') }}" target="_blank" rel="noopener">Vista previa <span aria-hidden="true">↗</span></a>
+        <a class="button button-outline" href="{{ route('home') }}" target="_blank" rel="noopener">Vista previa @include('components.icon', ['name' => 'arrow-up-right', 'size' => 13])</a>
     </div>
     <div class="organize-toolbar">
-        <div><span class="drag-symbol" aria-hidden="true">⠿</span><span>Mantén presionada una historia y suéltala dentro de una sección.</span></div>
-        <button class="button button-red" type="button" data-save-organization data-endpoint="{{ route('admin.organize.save') }}" data-featured="{{ $featuredArticle?->id ?? '' }}">Guardar portada <span aria-hidden="true">→</span></button>
+        <div><span class="drag-symbol" aria-hidden="true">@include('components.icon', ['name' => 'grip', 'size' => 17])</span><span>Mantén presionada una historia y suéltala dentro de una sección.</span></div>
+        <button class="button button-red" type="button" data-save-organization data-endpoint="{{ route('admin.organize.save') }}" data-featured="{{ $featuredArticle?->id ?? '' }}">Guardar portada @include('components.icon', ['name' => 'arrow-right', 'size' => 15])</button>
     </div>
     <div class="organize-status" role="status" aria-live="polite" data-organization-status></div>
     <section class="featured-chooser admin-panel" aria-labelledby="featured-heading">
@@ -28,7 +28,7 @@
             @forelse($sections as $section)
                 <section class="admin-panel section-drop-panel">
                     <header class="drop-panel-heading">
-                        <span class="drag-symbol" aria-hidden="true">⠿</span>
+                        <span class="drag-symbol" aria-hidden="true">@include('components.icon', ['name' => 'grip', 'size' => 17])</span>
                         <div><span class="eyebrow">SECCIÓN {{ str_pad((string) $loop->iteration, 2, '0', STR_PAD_LEFT) }} · {{ $section->is_active ? 'VISIBLE' : 'OCULTA' }}</span><h2>{{ $section->name }}</h2></div>
                         <span class="section-item-count" data-section-count="{{ $section->id }}">{{ $section->articles->count() }} historias</span>
                     </header>
@@ -49,7 +49,7 @@
                     @csrf
                     <div><label for="section-name">Nombre</label><input id="section-name" name="name" maxlength="80" placeholder="Ej. Agenda cultural" data-section-name required></div>
                     <div><label for="section-slug">Identificador</label><input id="section-slug" name="slug" maxlength="100" placeholder="agenda-cultural" data-section-slug required></div>
-                    <button class="button button-outline" type="submit">Crear sección <span aria-hidden="true">＋</span></button>
+                    <button class="button button-outline" type="submit">Crear sección @include('components.icon', ['name' => 'plus', 'size' => 15])</button>
                 </form>
             </section>
         </div>
@@ -61,7 +61,7 @@
                     @include('admin.partials.organize-card', ['article' => $article, 'inLibrary' => true])
                 @empty
                     <p class="empty-note">Primero publica una noticia para organizarla en la portada.</p>
-                    <a class="button button-red button-full" href="{{ route('admin.articles.create') }}">Escribir noticia <span aria-hidden="true">→</span></a>
+                    <a class="button button-red button-full" href="{{ route('admin.articles.create') }}">Escribir noticia @include('components.icon', ['name' => 'arrow-right', 'size' => 15])</a>
                 @endforelse
             </div>
         </aside>

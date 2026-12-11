@@ -5,9 +5,11 @@ namespace Tests\Feature;
 use App\Models\Article;
 use App\Models\Category;
 use App\Models\HomepageSection;
+use App\Models\NewsletterSubscriber;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -31,7 +33,25 @@ class NewsroomTest extends TestCase
         $this->get('/noticias/'.$article->slug)
             ->assertOk()
             ->assertSee($article->title)
+            ->assertSee('Compartir en Facebook')
+            ->assertSee('Compartir en X')
+            ->assertSee('Compartir por WhatsApp')
             ->assertDontSee('<script>', false);
+    }
+
+    public function test_frontend_shows_only_configured_safe_social_links(): void
+    {
+        Config::set([
+            'socials.instagram' => 'https://instagram.com/click21',
+            'socials.youtube' => 'https://youtube.com/@click21',
+            'socials.facebook' => 'javascript:alert(1)',
+        ]);
+
+        $this->get('/')
+            ->assertOk()
+            ->assertSee('Click 21 en Instagram')
+            ->assertSee('Click 21 en Youtube')
+            ->assertDontSee('javascript:alert(1)');
     }
 
     public function test_editor_login_and_admin_routes_require_authentication(): void
@@ -160,6 +180,50 @@ class NewsroomTest extends TestCase
         $this->get('/noticias/una-historia-cercana')
             ->assertStatus(301)
             ->assertRedirect('/noticias/una-historia-cercana-actualizada');
+    }
+
+    public function test_newsletter_signups_require_consent_and_can_be_managed_by_an_editor(): void
+    {
+        $this->from('/')
+            ->post(route('newsletter.store'), [
+                'email' => 'lectora@example.com',
+            ])
+            ->assertRedirect('/')
+            ->assertSessionHasErrors('consent');
+
+        $this->from('/')
+            ->post(route('newsletter.store'), [
+                'email' => 'Lectora@example.com',
+                'consent' => '1',
+            ])
+            ->assertRedirect('/')
+            ->assertSessionHas('newsletter_status');
+
+        $this->assertDatabaseHas('newsletter_subscribers', [
+            'email' => 'lectora@example.com',
+        ]);
+
+        $this->post(route('newsletter.store'), [
+            'email' => 'lectora@example.com',
+            'consent' => '1',
+        ])->assertSessionHas('newsletter_status');
+
+        $this->assertDatabaseCount('newsletter_subscribers', 1);
+
+        $editor = User::factory()->create();
+        $subscriber = NewsletterSubscriber::firstOrFail();
+
+        $this->actingAs($editor)
+            ->get(route('admin.newsletter.index'))
+            ->assertOk()
+            ->assertSee($subscriber->email);
+
+        $this->actingAs($editor)
+            ->delete(route('admin.newsletter.destroy', $subscriber))
+            ->assertRedirect()
+            ->assertSessionHas('success');
+
+        $this->assertDatabaseMissing('newsletter_subscribers', ['email' => $subscriber->email]);
     }
 
     private function publishedArticle(?Category $category = null): Article

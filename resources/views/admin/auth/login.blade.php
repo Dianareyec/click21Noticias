@@ -29,9 +29,9 @@
             <input id="password" name="password" type="password" autocomplete="current-password" required>
             @error('password')<span class="field-error">{{ $message }}</span>@enderror
             <label class="checkbox-label remember-check"><input type="checkbox" name="remember" value="1"> <span>Recordar mi sesión</span></label>
-            <button class="button button-red" type="submit">Entrar al panel <span aria-hidden="true">→</span></button>
+            <button class="button button-red" type="submit">Entrar al panel @include('components.icon', ['name' => 'arrow-right', 'size' => 15])</button>
         </form>
-        <a class="back-home" href="{{ route('home') }}">← Volver a Click 21</a>
+        <a class="back-home" href="{{ route('home') }}">@include('components.icon', ['name' => 'arrow-left', 'size' => 13]) Volver a Click 21</a>
     </main>
 </body>
 </html>
