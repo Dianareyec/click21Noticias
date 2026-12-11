@@ -742,4 +742,18 @@ document.addEventListener('DOMContentLoaded', () => {
             input.focus();
         });
     });
+
+    const videoSourcePicker = document.querySelector('[data-video-source-picker]');
+    if (videoSourcePicker) {
+        const select = videoSourcePicker.querySelector('[data-video-source-select]');
+        const panels = videoSourcePicker.querySelectorAll('[data-video-panel]');
+        const syncVideoPanels = () => {
+            const value = select?.value || '';
+            panels.forEach((panel) => {
+                panel.hidden = panel.dataset.videoPanel !== value;
+            });
+        };
+        syncVideoPanels();
+        select?.addEventListener('change', syncVideoPanels);
+    }
 });

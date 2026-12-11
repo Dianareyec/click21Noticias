@@ -21,10 +21,14 @@ use Illuminate\View\View;
 
 class AdminController extends Controller
 {
-    public function dashboard(): View
+    public function dashboard(Request $request): View
     {
+        $typeFilter = $request->query('tipo');
+
         $articleQuery = Article::query()
             ->with(['category', 'author'])
+            ->when($typeFilter === 'reportajes', fn ($query) => $query->where('is_reportaje', true))
+            ->when($typeFilter === 'noticias', fn ($query) => $query->where('is_reportaje', false))
             ->orderByDesc('is_featured')
             ->latest('updated_at');
 
@@ -32,12 +36,15 @@ class AdminController extends Controller
             $articleQuery->where('user_id', auth()->id());
         }
 
-        $articles = $articleQuery->paginate(8);
+        $articles = $articleQuery->paginate(8)->withQueryString();
 
         $counts = [
             'articles' => auth()->user()->hasRole('author')
                 ? Article::where('user_id', auth()->id())->count()
                 : Article::count(),
+            'reportajes' => auth()->user()->hasRole('author')
+                ? Article::where('user_id', auth()->id())->where('is_reportaje', true)->count()
+                : Article::where('is_reportaje', true)->count(),
             'published' => auth()->user()->hasRole('author')
                 ? Article::where('user_id', auth()->id())->published()->count()
                 : Article::published()->count(),
@@ -48,7 +55,7 @@ class AdminController extends Controller
             'subscribers' => NewsletterSubscriber::count(),
         ];
 
-        return view('admin.dashboard', compact('articles', 'counts'));
+        return view('admin.dashboard', compact('articles', 'counts', 'typeFilter'));
     }
 
     public function createArticle(): View
@@ -106,6 +113,11 @@ class AdminController extends Controller
             'status' => ['required', Rule::in(['draft', 'published'])],
             'published_at' => ['nullable', 'date'],
             'is_featured' => ['nullable', 'boolean'],
+            'is_reportaje' => ['nullable', 'boolean'],
+            'video_source' => ['nullable', Rule::in(['url', 'upload'])],
+            'video_url' => ['nullable', 'url', 'max:500'],
+            'video_file' => ['nullable', 'file', 'mimetypes:video/mp4,video/webm,video/quicktime', 'max:102400'],
+            'remove_video' => ['nullable', 'boolean'],
         ]);
 
         if (! $request->user()->can('manage-editorial') && ! empty($validated['new_category_name'])) {
@@ -159,6 +171,7 @@ class AdminController extends Controller
                 'seo_description' => $validated['seo_description'] ?? null,
                 'status' => $status,
                 'is_featured' => $isFeatured,
+                'is_reportaje' => $request->boolean('is_reportaje'),
                 'published_at' => $request->user()->hasRole('author')
                     ? null
                     : ($validated['published_at']
@@ -168,6 +181,43 @@ class AdminController extends Controller
 
             if ($request->hasFile('image')) {
                 $article->featured_image = $request->file('image')->store('articles', 'public');
+            }
+
+            $videoSource = $validated['video_source'] ?? null;
+
+            if ($request->boolean('remove_video') || ! $videoSource) {
+                if ($article->video_path) {
+                    Storage::disk('public')->delete($article->video_path);
+                }
+                $article->video_source = null;
+                $article->video_url = null;
+                $article->video_path = null;
+            } elseif ($videoSource === 'url') {
+                $videoUrl = trim((string) ($validated['video_url'] ?? ''));
+                if ($videoUrl !== '') {
+                    if ($article->video_path) {
+                        Storage::disk('public')->delete($article->video_path);
+                    }
+                    $article->video_source = 'url';
+                    $article->video_url = $videoUrl;
+                    $article->video_path = null;
+                } elseif (! $article->video_url) {
+                    $article->video_source = null;
+                }
+            } elseif ($videoSource === 'upload') {
+                if ($request->hasFile('video_file')) {
+                    if ($article->video_path) {
+                        Storage::disk('public')->delete($article->video_path);
+                    }
+                    $article->video_source = 'upload';
+                    $article->video_path = $request->file('video_file')->store('articles/videos', 'public');
+                    $article->video_url = null;
+                } elseif ($article->video_path) {
+                    $article->video_source = 'upload';
+                    $article->video_url = null;
+                } else {
+                    $article->video_source = null;
+                }
             }
 
             $article->save();
@@ -194,6 +244,9 @@ class AdminController extends Controller
     public function destroyArticle(Article $article): RedirectResponse
     {
         Gate::authorize('delete', $article);
+        if ($article->video_path) {
+            Storage::disk('public')->delete($article->video_path);
+        }
         $article->delete();
 
         return back()->with('success', 'La noticia se eliminó correctamente.');

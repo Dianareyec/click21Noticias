@@ -94,6 +94,59 @@
         @endif
     @endforeach
 
+    @if($reportajes->isNotEmpty())
+        @php
+            $leadReportaje = $reportajes->first();
+            $moreReportajes = $reportajes->slice(1);
+        @endphp
+        <section class="reportajes-band" aria-labelledby="reportajes-title">
+            <div class="site-wrap">
+                <div class="section-title-row" data-reveal="up">
+                    <div><span class="eyebrow">CRÓNICAS Y VIDEO DIGITAL</span><h2 id="reportajes-title">Reportajes</h2></div>
+                    <a class="text-link" href="{{ route('news.reportajes') }}">Ver todos los reportajes @include('components.icon', ['name' => 'arrow-right', 'size' => 15])</a>
+                </div>
+                <div class="reportajes-showcase">
+                    <article class="reportajes-lead" data-reveal="up">
+                        @include('news.partials.reportaje-media', ['item' => $leadReportaje])
+                        <div class="reportajes-lead-copy">
+                            <div class="story-kicker">
+                                <span class="featured-label">{{ $leadReportaje->hasVideo() ? 'VIDEO REPORTAJE' : 'CRÓNICA' }}</span>
+                                @if($leadReportaje->category)
+                                    <a href="{{ route('category.show', $leadReportaje->category->slug) }}">{{ $leadReportaje->category->name }}</a>
+                                @endif
+                                <time datetime="{{ $leadReportaje->published_at?->toAtomString() }}">{{ $leadReportaje->published_at?->translatedFormat('d M Y') }}</time>
+                            </div>
+                            <h3><a href="{{ route('news.article', $leadReportaje->slug) }}">{{ $leadReportaje->title }}</a></h3>
+                            @if($leadReportaje->excerpt)<p>{{ $leadReportaje->excerpt }}</p>@endif
+                            <a class="read-link" href="{{ route('news.article', $leadReportaje->slug) }}">Leer nota completa @include('components.icon', ['name' => 'arrow-right', 'size' => 15])</a>
+                        </div>
+                    </article>
+                    @if($moreReportajes->isNotEmpty())
+                        <div class="reportajes-rail">
+                            @foreach($moreReportajes as $item)
+                                <article class="reportaje-rail-item" data-reveal="up">
+                                    <div class="reportaje-rail-media">
+                                        @include('news.partials.reportaje-media', ['item' => $item])
+                                    </div>
+                                    <div class="reportaje-rail-copy">
+                                        <div class="story-kicker">
+                                            <span>{{ $item->hasVideo() ? 'VIDEO' : 'NOTA' }}</span>
+                                            @if($item->category)
+                                                <a href="{{ route('category.show', $item->category->slug) }}">{{ $item->category->name }}</a>
+                                            @endif
+                                        </div>
+                                        <h4><a href="{{ route('news.article', $item->slug) }}">{{ $item->title }}</a></h4>
+                                        @if($item->excerpt)<p>{{ $item->excerpt }}</p>@endif
+                                    </div>
+                                </article>
+                            @endforeach
+                        </div>
+                    @endif
+                </div>
+            </div>
+        </section>
+    @endif
+
     <section class="newsletter-band">
         <div class="site-wrap newsletter-inner">
             <div><span class="eyebrow">UN MOMENTO PARA PONERNOS AL DÍA</span><h2>La ciudad, en buenas historias.</h2><p>Un resumen local que vale la pena leer, directo a tu correo.</p></div>

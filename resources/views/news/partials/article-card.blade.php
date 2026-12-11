@@ -5,6 +5,11 @@
         @else
             <span class="image-placeholder" aria-hidden="true">C21</span>
         @endif
+        @if($card->hasVideo())
+            <span class="story-video-badge">VIDEO</span>
+        @elseif($card->is_reportaje)
+            <span class="story-video-badge">REPORTAJE</span>
+        @endif
     </a>
     <div class="story-card-body">
         <div class="story-byline">Por <strong>{{ $card->author_name ?: ($card->author?->name ?? 'Redacción Click 21') }}</strong></div>

@@ -20,10 +20,14 @@ class Article extends Model
         'body',
         'featured_image',
         'image_alt',
+        'video_source',
+        'video_url',
+        'video_path',
         'seo_title',
         'seo_description',
         'status',
         'is_featured',
+        'is_reportaje',
         'published_at',
     ];
 
@@ -31,6 +35,7 @@ class Article extends Model
     {
         return [
             'is_featured' => 'boolean',
+            'is_reportaje' => 'boolean',
             'published_at' => 'datetime',
         ];
     }
@@ -75,5 +80,72 @@ class Article extends Model
         return $query->where('status', 'published')
             ->whereNotNull('published_at')
             ->where('published_at', '<=', now());
+    }
+
+    public function scopeReportajes(Builder $query): Builder
+    {
+        return $query->where('is_reportaje', true);
+    }
+
+    public function hasVideo(): bool
+    {
+        return (bool) ($this->video_path || $this->video_url);
+    }
+
+    public function getVideoFileUrlAttribute(): ?string
+    {
+        if (! $this->video_path) {
+            return null;
+        }
+
+        return Storage::disk('public')->url($this->video_path);
+    }
+
+    public function getEmbedVideoUrlAttribute(): ?string
+    {
+        $url = trim((string) $this->video_url);
+        if ($url === '') {
+            return null;
+        }
+
+        $host = mb_strtolower((string) parse_url($url, PHP_URL_HOST));
+
+        if (str_contains($host, 'facebook.com') || str_contains($host, 'fb.watch')) {
+            return 'https://www.facebook.com/plugins/video.php?href='.urlencode($url).'&show_text=false&width=734';
+        }
+
+        if (str_contains($host, 'youtu.be')) {
+            $id = trim((string) parse_url($url, PHP_URL_PATH), '/');
+
+            return $id !== '' ? 'https://www.youtube.com/embed/'.$id : null;
+        }
+
+        if (str_contains($host, 'youtube.com')) {
+            parse_str((string) parse_url($url, PHP_URL_QUERY), $query);
+            if (! empty($query['v'])) {
+                return 'https://www.youtube.com/embed/'.$query['v'];
+            }
+
+            $path = trim((string) parse_url($url, PHP_URL_PATH), '/');
+            if (preg_match('#^(?:shorts|embed|live)/([^/?]+)#', $path, $matches)) {
+                return 'https://www.youtube.com/embed/'.$matches[1];
+            }
+        }
+
+        if (str_contains($host, 'vimeo.com')) {
+            $path = trim((string) parse_url($url, PHP_URL_PATH), '/');
+            if (preg_match('#^(\d+)#', $path, $matches)) {
+                return 'https://player.vimeo.com/video/'.$matches[1];
+            }
+        }
+
+        return null;
+    }
+
+    public function isDirectVideoUrl(): bool
+    {
+        $path = mb_strtolower((string) parse_url((string) $this->video_url, PHP_URL_PATH));
+
+        return (bool) preg_match('/\.(mp4|webm|mov|m4v|ogg)$/', $path);
     }
 }

@@ -15,6 +15,9 @@
         </nav>
         <header class="article-header" data-reveal="up">
             <div class="story-kicker">
+                @if($article->is_reportaje)
+                    <span class="featured-label">REPORTAJE</span>
+                @endif
                 @if($article->category)
                     <a href="{{ route('category.show', $article->category->slug) }}">{{ $article->category->name }}</a>
                 @endif
@@ -33,6 +36,39 @@
                 <img src="{{ $article->featured_image_url }}" alt="{{ $article->image_alt ?: $article->title }}">
                 @if($article->image_alt)<figcaption>{{ $article->image_alt }}</figcaption>@endif
             </figure>
+        @endif
+        @if($article->hasVideo())
+            <section class="article-video-wrap" aria-label="Video del reportaje" data-reveal="up">
+                @if($article->video_source === 'upload' && $article->video_path)
+                    <div class="article-video-frame">
+                        <video controls preload="metadata" playsinline src="{{ $article->video_file_url }}"></video>
+                    </div>
+                @elseif($article->embed_video_url)
+                    <div class="article-video-frame">
+                        <iframe
+                            src="{{ $article->embed_video_url }}"
+                            title="Video de {{ $article->title }}"
+                            loading="lazy"
+                            allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share; fullscreen"
+                            allowfullscreen
+                        ></iframe>
+                    </div>
+                @elseif($article->isDirectVideoUrl())
+                    <div class="article-video-frame">
+                        <video controls preload="metadata" playsinline src="{{ $article->video_url }}"></video>
+                    </div>
+                @elseif($article->video_url)
+                    <div class="article-video-external">
+                        <div>
+                            <span class="eyebrow">VIDEO DEL REPORTAJE</span>
+                            <p>Este video está alojado en una plataforma externa.</p>
+                        </div>
+                        <a class="button button-red" href="{{ $article->video_url }}" target="_blank" rel="noopener noreferrer">
+                            Ver video @include('components.icon', ['name' => 'arrow-up-right', 'size' => 15])
+                        </a>
+                    </div>
+                @endif
+            </section>
         @endif
         <div class="article-body-wrap">
             <div class="article-body">{!! $article->body !!}</div>

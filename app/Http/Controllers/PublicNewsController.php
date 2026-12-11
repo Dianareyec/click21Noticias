@@ -42,7 +42,26 @@ class PublicNewsController extends Controller
             ->orderBy('name')
             ->get();
 
-        return view('news.home', compact('featured', 'sections', 'recentArticles', 'categories'));
+        $reportajes = Article::published()
+            ->reportajes()
+            ->with(['category', 'author'])
+            ->when($featured, fn ($query) => $query->whereKeyNot($featured->id))
+            ->latest('published_at')
+            ->limit(3)
+            ->get();
+
+        return view('news.home', compact('featured', 'sections', 'recentArticles', 'categories', 'reportajes'));
+    }
+
+    public function reportajes(): View
+    {
+        $articles = Article::published()
+            ->reportajes()
+            ->with(['category', 'author'])
+            ->latest('published_at')
+            ->paginate(9);
+
+        return view('news.reportajes', compact('articles'));
     }
 
     public function article(string $slug): View|RedirectResponse

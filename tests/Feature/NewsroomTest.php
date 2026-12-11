@@ -602,6 +602,38 @@ class NewsroomTest extends TestCase
             ->assertSee('EDICIÓN EXTRAVIADA · ERROR 404');
     }
 
+    public function test_reportajes_can_be_created_with_video_and_viewed_publicly(): void
+    {
+        $editor = User::factory()->create(['role' => 'editor']);
+
+        $this->actingAs($editor)
+            ->post(route('admin.articles.store'), [
+                'title' => 'Crónica del mercado local',
+                'body' => '<p>Recorrido en video por el mercado.</p>',
+                'status' => 'published',
+                'is_reportaje' => '1',
+                'video_source' => 'url',
+                'video_url' => 'https://www.facebook.com/click21/videos/123456789/',
+            ])
+            ->assertRedirect(route('admin.dashboard'));
+
+        $this->assertDatabaseHas('articles', [
+            'title' => 'Crónica del mercado local',
+            'is_reportaje' => true,
+            'video_source' => 'url',
+        ]);
+
+        $this->get(route('news.reportajes'))
+            ->assertOk()
+            ->assertSee('Crónica del mercado local')
+            ->assertSee('VIDEO');
+
+        $this->get('/noticias/cronica-del-mercado-local')
+            ->assertOk()
+            ->assertSee('REPORTAJE')
+            ->assertSee('facebook.com/plugins/video.php', false);
+    }
+
     private function publishedArticle(?Category $category = null): Article
     {
         return Article::create([

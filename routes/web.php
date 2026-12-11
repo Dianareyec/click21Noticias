@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/', [PublicNewsController::class, 'home'])->name('home');
 Route::get('/buscar', [PublicNewsController::class, 'search'])->name('news.search');
+Route::get('/reportajes', [PublicNewsController::class, 'reportajes'])->name('news.reportajes');
 Route::get('/noticias/{slug}', [PublicNewsController::class, 'article'])->name('news.article');
 Route::post('/newsletter', [NewsletterController::class, 'store'])
     ->middleware('throttle:5,1')
