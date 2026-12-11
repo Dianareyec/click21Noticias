@@ -1,0 +1,128 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Article;
+use App\Models\Category;
+use App\Models\HomepageSection;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\View\View;
+
+class PublicNewsController extends Controller
+{
+    public function home(): View
+    {
+        $featured = Article::published()
+            ->where('is_featured', true)
+            ->with(['category', 'author'])
+            ->first();
+
+        $sections = HomepageSection::query()
+            ->where('is_active', true)
+            ->orderBy('position')
+            ->orderBy('id')
+            ->with(['articles' => fn ($query) => $query->published()->with('category')->limit(4)])
+            ->get();
+
+        $recentArticles = Article::published()
+            ->with(['category', 'author'])
+            ->when($featured, fn ($query) => $query->whereKeyNot($featured->id))
+            ->latest('published_at')
+            ->limit(6)
+            ->get();
+
+        $categories = Category::query()
+            ->where('is_active', true)
+            ->orderBy('name')
+            ->get();
+
+        return view('news.home', compact('featured', 'sections', 'recentArticles', 'categories'));
+    }
+
+    public function article(string $slug): View|RedirectResponse
+    {
+        $article = Article::published()
+            ->where('slug', $slug)
+            ->with(['category', 'author', 'tags'])
+            ->first();
+
+        if (! $article) {
+            $redirect = DB::table('slug_redirects')
+                ->where('resource_type', 'article')
+                ->where('old_slug', $slug)
+                ->first();
+            $currentArticle = $redirect?->article_id
+                ? Article::published()->find($redirect->article_id)
+                : null;
+
+            if ($currentArticle) {
+                return redirect()->route('news.article', $currentArticle->slug, 301);
+            }
+
+            abort(404);
+        }
+
+        $relatedArticles = Article::published()
+            ->where('id', '!=', $article->id)
+            ->when($article->category_id, fn ($query) => $query->where('category_id', $article->category_id))
+            ->with('category')
+            ->latest('published_at')
+            ->limit(3)
+            ->get();
+
+        return view('news.article', compact('article', 'relatedArticles'));
+    }
+
+    public function category(string $slug): View|RedirectResponse
+    {
+        $category = Category::query()
+            ->where('slug', $slug)
+            ->where('is_active', true)
+            ->first();
+
+        if (! $category) {
+            $redirect = DB::table('slug_redirects')
+                ->where('resource_type', 'category')
+                ->where('old_slug', $slug)
+                ->first();
+            $currentCategory = $redirect?->category_id
+                ? Category::where('is_active', true)->find($redirect->category_id)
+                : null;
+
+            if ($currentCategory) {
+                return redirect()->route('category.show', $currentCategory->slug, 301);
+            }
+
+            abort(404);
+        }
+
+        $articles = $category->articles()
+            ->published()
+            ->with(['category', 'author'])
+            ->latest('published_at')
+            ->paginate(9);
+
+        return view('news.category', compact('category', 'articles'));
+    }
+
+    public function search(Request $request): View
+    {
+        $term = trim((string) $request->query('q', ''));
+
+        $articles = Article::published()
+            ->with(['category', 'author'])
+            ->when($term !== '', function ($query) use ($term) {
+                $query->where(function ($search) use ($term) {
+                    $search->where('title', 'like', '%'.$term.'%')
+                        ->orWhere('excerpt', 'like', '%'.$term.'%');
+                });
+            })
+            ->latest('published_at')
+            ->paginate(9)
+            ->withQueryString();
+
+        return view('news.search', compact('articles', 'term'));
+    }
+}

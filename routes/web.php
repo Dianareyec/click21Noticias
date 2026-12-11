@@ -1,0 +1,39 @@
+<?php
+
+use App\Http\Controllers\AdminController;
+use App\Http\Controllers\AuthController;
+use App\Http\Controllers\PublicNewsController;
+use Illuminate\Support\Facades\Route;
+
+Route::get('/', [PublicNewsController::class, 'home'])->name('home');
+Route::get('/buscar', [PublicNewsController::class, 'search'])->name('news.search');
+Route::get('/noticias/{slug}', [PublicNewsController::class, 'article'])->name('news.article');
+
+Route::middleware('guest')->group(function () {
+    Route::get('/admin/login', [AuthController::class, 'create'])->name('admin.login');
+    Route::post('/admin/login', [AuthController::class, 'store'])
+        ->middleware('throttle:5,1')
+        ->name('admin.login.store');
+});
+
+Route::middleware('auth')->prefix('admin')->name('admin.')->group(function () {
+    Route::post('/logout', [AuthController::class, 'destroy'])->name('logout');
+    Route::get('/', [AdminController::class, 'dashboard'])->name('dashboard');
+    Route::get('/articulos/crear', [AdminController::class, 'createArticle'])->name('articles.create');
+    Route::post('/articulos', [AdminController::class, 'storeArticle'])->name('articles.store');
+    Route::get('/articulos/{article}/editar', [AdminController::class, 'editArticle'])->name('articles.edit');
+    Route::put('/articulos/{article}', [AdminController::class, 'updateArticle'])->name('articles.update');
+    Route::delete('/articulos/{article}', [AdminController::class, 'destroyArticle'])->name('articles.destroy');
+    Route::post('/media', [AdminController::class, 'uploadMedia'])->name('media.store');
+    Route::get('/organizar', [AdminController::class, 'organize'])->name('organize');
+    Route::post('/organizar', [AdminController::class, 'saveOrganization'])->name('organize.save');
+    Route::post('/secciones', [AdminController::class, 'storeSection'])->name('sections.store');
+    Route::put('/secciones/{section}', [AdminController::class, 'updateSection'])->name('sections.update');
+    Route::delete('/secciones/{section}', [AdminController::class, 'destroySection'])->name('sections.destroy');
+    Route::put('/categorias/{category}', [AdminController::class, 'updateCategory'])->name('categories.update');
+    Route::delete('/categorias/{category}', [AdminController::class, 'destroyCategory'])->name('categories.destroy');
+});
+
+Route::get('/{slug}', [PublicNewsController::class, 'category'])
+    ->where('slug', '[a-z0-9-]+')
+    ->name('category.show');
