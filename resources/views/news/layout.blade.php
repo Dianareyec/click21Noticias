@@ -66,7 +66,7 @@
                     @endforeach
                 </nav>
             @endif
-            <a class="admin-link" href="{{ route('admin.login') }}">Acceso editorial @include('components.icon', ['name' => 'arrow-up-right', 'size' => 12])</a>
+            <a class="admin-link" href="{{ auth()->check() ? route('admin.dashboard') : route('admin.login') }}">{{ auth()->check() ? 'Ir al panel' : 'Acceso editorial' }} @include('components.icon', ['name' => 'arrow-up-right', 'size' => 12])</a>
         </div>
     </header>
     <nav class="main-nav" aria-label="Secciones principales">
@@ -133,7 +133,7 @@
         <div class="footer-bottom">
             <div class="site-wrap footer-bottom-inner">
                 <span>© {{ now()->year }} Click 21 Noticias · Hecho para nuestra comunidad.</span>
-                <a href="{{ route('admin.login') }}">Acceso editorial</a>
+                <a href="{{ auth()->check() ? route('admin.dashboard') : route('admin.login') }}">{{ auth()->check() ? 'Ir al panel editorial' : 'Acceso editorial' }}</a>
             </div>
         </div>
     </footer>

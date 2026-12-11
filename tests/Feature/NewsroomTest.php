@@ -51,6 +51,41 @@ class NewsroomTest extends TestCase
         $this->assertSame(1, substr_count($response->getContent(), $article->title));
     }
 
+    public function test_article_cards_show_the_author_on_home_category_and_search_pages(): void
+    {
+        $category = Category::create(['name' => 'Seguridad', 'slug' => 'seguridad']);
+        $article = $this->publishedArticle($category);
+        $article->update(['author_name' => 'Luz Martínez']);
+
+        $this->get('/')
+            ->assertOk()
+            ->assertSeeText('Por Luz Martínez');
+
+        $this->get('/seguridad')
+            ->assertOk()
+            ->assertSeeText('Por Luz Martínez');
+
+        $this->get('/buscar')
+            ->assertOk()
+            ->assertSeeText('Por Luz Martínez');
+    }
+
+    public function test_editorial_navigation_returns_logged_in_users_to_the_panel(): void
+    {
+        $editor = User::factory()->create(['role' => 'editor']);
+
+        $this->actingAs($editor)
+            ->get('/')
+            ->assertOk()
+            ->assertSee(route('admin.dashboard'), false)
+            ->assertSee('Ir al panel', false);
+
+        $this->get(route('admin.dashboard'))
+            ->assertOk()
+            ->assertSee('<a class="brand" href="'.route('admin.dashboard').'" aria-label="Volver al panel editorial">', false)
+            ->assertSee('href="'.route('home').'" target="_blank"', false);
+    }
+
     public function test_frontend_shows_only_configured_safe_social_links(): void
     {
         Config::set([
@@ -273,6 +308,55 @@ class NewsroomTest extends TestCase
             ])
             ->assertUnprocessable()
             ->assertJsonValidationErrors('featured_article_id');
+    }
+
+    public function test_editor_can_choose_one_published_featured_story_from_the_news_list(): void
+    {
+        $editor = User::factory()->create(['role' => 'editor']);
+        $currentFeatured = $this->publishedArticle();
+        $currentFeatured->update(['is_featured' => true]);
+        $section = HomepageSection::create(['name' => 'Cultura', 'slug' => 'cultura-portada']);
+        $candidate = Article::create([
+            'title' => 'Una historia para destacar',
+            'slug' => 'una-historia-para-destacar',
+            'body' => '<p>Una noticia local.</p>',
+            'status' => 'published',
+            'published_at' => now()->subHour(),
+        ]);
+        $section->articles()->attach($candidate->id, ['position' => 0]);
+
+        $this->actingAs($editor)
+            ->get(route('admin.dashboard'))
+            ->assertOk()
+            ->assertSee('Hacer noticia principal: Una historia para destacar');
+
+        $this->from(route('admin.dashboard'))
+            ->patch(route('admin.articles.feature', $candidate))
+            ->assertRedirect(route('admin.dashboard'))
+            ->assertSessionHas('success');
+
+        $this->assertFalse($currentFeatured->fresh()->is_featured);
+        $this->assertTrue($candidate->fresh()->is_featured);
+        $this->assertSame(1, Article::where('is_featured', true)->count());
+        $this->assertDatabaseMissing('homepage_section_article', [
+            'homepage_section_id' => $section->id,
+            'article_id' => $candidate->id,
+        ]);
+
+        $draft = Article::create([
+            'title' => 'Un borrador sin publicar',
+            'slug' => 'un-borrador-sin-publicar',
+            'body' => '<p>En revisión.</p>',
+            'status' => 'draft',
+        ]);
+
+        $this->from(route('admin.dashboard'))
+            ->patch(route('admin.articles.feature', $draft))
+            ->assertRedirect(route('admin.dashboard'))
+            ->assertSessionHasErrors('article');
+
+        $this->assertTrue($candidate->fresh()->is_featured);
+        $this->assertFalse($draft->fresh()->is_featured);
     }
 
     public function test_editor_can_change_a_category_page_slug(): void

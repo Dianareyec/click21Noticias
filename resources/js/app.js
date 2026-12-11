@@ -121,6 +121,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const organizationSave = document.querySelector('[data-save-organization]');
     const organizationStatus = document.querySelector('[data-organization-status]');
     const featuredTarget = document.querySelector('[data-featured-target]');
+    const featuredCopy = featuredTarget?.querySelector('[data-featured-copy]');
 
     if (organizationSave && featuredTarget) {
         let draggedCard = null;
@@ -274,11 +275,14 @@ document.addEventListener('DOMContentLoaded', () => {
             const title = articleTitle || sourceCard?.dataset.title || 'Noticia seleccionada';
 
             featuredTarget.dataset.articleId = articleId;
+            const state = document.createElement('span');
+            state.className = 'featured-current-state';
+            state.textContent = 'PRINCIPAL ACTUAL';
             const heading = document.createElement('strong');
             heading.textContent = title;
             const label = document.createElement('span');
-            label.textContent = 'Principal actual · aparece una sola vez en la parte superior.';
-            featuredTarget.replaceChildren(heading, label);
+            label.textContent = 'No aparece en ninguna otra sección de la portada.';
+            featuredCopy.replaceChildren(state, heading, label);
 
             document.querySelectorAll('[data-feature-for]').forEach((control) => {
                 const selected = control.dataset.featureFor === articleId;

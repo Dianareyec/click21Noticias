@@ -30,6 +30,7 @@
                     </div>
                     <h1 id="lead-title"><a href="{{ route('news.article', $featured->slug) }}">{{ $featured->title }}</a></h1>
                     <p>{{ $featured->excerpt }}</p>
+                    <div class="lead-byline"><span class="lead-byline-mark" aria-hidden="true">{{ mb_substr($featured->author_name ?: ($featured->author?->name ?? 'C21'), 0, 1) }}</span><span>Por <strong>{{ $featured->author_name ?: ($featured->author?->name ?? 'Redacción Click 21') }}</strong></span></div>
                     <a class="read-link" href="{{ route('news.article', $featured->slug) }}">Leer historia @include('components.icon', ['name' => 'arrow-right', 'size' => 15])</a>
                 </div>
             </article>
@@ -52,6 +53,7 @@
                             </div>
                             <h2><a href="{{ route('news.article', $asideArticle->slug) }}">{{ $asideArticle->title }}</a></h2>
                             <time datetime="{{ $asideArticle->published_at?->toAtomString() }}">{{ $asideArticle->published_at?->translatedFormat('d M Y') }}</time>
+                            <span class="aside-author">Por {{ $asideArticle->author_name ?: ($asideArticle->author?->name ?? 'Redacción Click 21') }}</span>
                         </div>
                     </article>
                 @endforeach

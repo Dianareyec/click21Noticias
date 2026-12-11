@@ -15,7 +15,7 @@
 </head>
 <body class="admin-site">
     <header class="admin-topbar">
-        <a class="brand" href="{{ route('home') }}">
+        <a class="brand" href="{{ route('admin.dashboard') }}" aria-label="Volver al panel editorial">
             <span class="brand-mark">C<span>21</span></span>
             <span class="brand-name">CLICK <b>21</b><small>PANEL EDITORIAL</small></span>
         </a>

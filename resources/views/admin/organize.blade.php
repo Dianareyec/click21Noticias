@@ -4,22 +4,25 @@
 
 @section('content')
     <div class="admin-page-heading">
-        <div><span class="eyebrow">ELIGE QUÉ VE TU COMUNIDAD</span><h1>Portada y secciones</h1><p>La noticia principal es una sola; las secciones temáticas pueden tener varias historias.</p></div>
+        <div><span class="eyebrow">ELIGE QUÉ VE TU COMUNIDAD</span><h1>Portada y secciones</h1><p>La noticia principal ocupa su propio espacio y no se repite en ninguna sección.</p></div>
         <a class="button button-outline" href="{{ route('home') }}" target="_blank" rel="noopener">Vista previa @include('components.icon', ['name' => 'arrow-up-right', 'size' => 13])</a>
     </div>
     <div class="organize-toolbar">
-        <div><span class="drag-symbol" aria-hidden="true">@include('components.icon', ['name' => 'grip', 'size' => 17])</span><span>Arrastra noticias a las secciones para ordenarlas. Usa la estrella para elegir una principal; reemplaza la actual.</span></div>
+        <div><span class="drag-symbol" aria-hidden="true">@include('components.icon', ['name' => 'grip', 'size' => 17])</span><span>Arrastra historias desde la bandeja o una sección. La estrella marca la única noticia principal.</span></div>
         <button class="button button-red" type="button" data-save-organization data-endpoint="{{ route('admin.organize.save') }}" data-featured="{{ $featuredArticle?->id ?? '' }}">Guardar portada @include('components.icon', ['name' => 'arrow-right', 'size' => 15])</button>
     </div>
     <div class="organize-status" role="status" aria-live="polite" data-organization-status></div>
     <section class="featured-chooser admin-panel" aria-labelledby="featured-heading">
         <div class="featured-chooser-copy"><span class="eyebrow">EN LO MÁS ALTO DE LA PORTADA</span><h2 id="featured-heading">Noticia principal · solo una</h2><p>Esta historia abre la página de inicio. Elige otra con la estrella o arrástrala aquí para sustituirla.</p></div>
-        <div class="featured-current" data-featured-target data-featured-dropzone data-article-id="{{ $featuredArticle?->id ?? '' }}" aria-label="Espacio de la noticia principal">
-            @if($featuredArticle)
-                <strong>{{ $featuredArticle->title }}</strong><span>Principal actual · aparece una sola vez en la parte superior.</span>
-            @else
-                <span>Suelta una noticia aquí o elige la estrella “Hacer principal” en la bandeja.</span>
-            @endif
+        <div class="featured-current" data-featured-target data-featured-dropzone data-article-id="{{ $featuredArticle?->id ?? '' }}" role="region" aria-label="Espacio de la noticia principal">
+            <span class="featured-current-mark" aria-hidden="true">@include('components.icon', ['name' => 'star', 'size' => 22])</span>
+            <div class="featured-current-copy" data-featured-copy>
+                @if($featuredArticle)
+                    <span class="featured-current-state">PRINCIPAL ACTUAL</span><strong>{{ $featuredArticle->title }}</strong><span>No aparece en ninguna otra sección de la portada.</span>
+                @else
+                    <span class="featured-current-state">ESPACIO EXCLUSIVO</span><strong>Arrastra aquí una noticia</strong><span>También puedes elegirla con la estrella de la bandeja o desde el listado.</span>
+                @endif
+            </div>
         </div>
     </section>
 

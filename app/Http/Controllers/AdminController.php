@@ -25,6 +25,7 @@ class AdminController extends Controller
     {
         $articleQuery = Article::query()
             ->with(['category', 'author'])
+            ->orderByDesc('is_featured')
             ->latest('updated_at');
 
         if (auth()->user()->hasRole('author')) {
@@ -146,6 +147,12 @@ class AdminController extends Controller
                     ->where('is_featured', true)
                     ->where('id', '!=', $article->id ?? 0)
                     ->update(['is_featured' => false]);
+
+                if ($article->exists) {
+                    DB::table('homepage_section_article')
+                        ->where('article_id', $article->id)
+                        ->delete();
+                }
             }
 
             $article->fill([
@@ -229,6 +236,29 @@ class AdminController extends Controller
         ]);
 
         return back()->with('success', 'El estatus de la noticia se actualizó correctamente.');
+    }
+
+    public function featureArticle(Article $article): RedirectResponse
+    {
+        if (! Article::published()->whereKey($article->getKey())->exists()) {
+            throw ValidationException::withMessages([
+                'article' => 'Solo puedes elegir como noticia principal una historia publicada y visible.',
+            ]);
+        }
+
+        DB::transaction(function () use ($article): void {
+            DB::table('homepage_section_article')
+                ->where('article_id', $article->id)
+                ->delete();
+
+            Article::query()
+                ->where('is_featured', true)
+                ->update(['is_featured' => false]);
+
+            $article->update(['is_featured' => true]);
+        });
+
+        return back()->with('success', 'La noticia principal de la portada se actualizó correctamente.');
     }
 
     private function resolveTags(string $input): array

@@ -30,6 +30,8 @@ Route::middleware('auth')->prefix('admin')->name('admin.')->group(function () {
     Route::get('/articulos/{article}/editar', [AdminController::class, 'editArticle'])->name('articles.edit');
     Route::put('/articulos/{article}', [AdminController::class, 'updateArticle'])->name('articles.update');
     Route::delete('/articulos/{article}', [AdminController::class, 'destroyArticle'])->name('articles.destroy');
+    Route::middleware('can:manage-editorial')->patch('/articulos/{article}/principal', [AdminController::class, 'featureArticle'])
+        ->name('articles.feature');
     Route::patch('/articulos/{article}/estatus', [AdminController::class, 'updateArticleStatus'])
         ->name('articles.status');
     Route::post('/media', [AdminController::class, 'uploadMedia'])->name('media.store');

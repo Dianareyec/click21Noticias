@@ -22,7 +22,7 @@
         <div class="panel-heading"><div><span class="eyebrow">CENTRO DE CONTENIDO</span><h2>{{ auth()->user()->hasRole('author') ? 'Mis borradores y notas' : 'Noticias del sitio' }}</h2></div>@can('manage-editorial')<a class="text-link" href="{{ route('admin.organize') }}">Organizar portada @include('components.icon', ['name' => 'arrow-right', 'size' => 15])</a>@endcan</div>
         <div class="table-wrap">
             <table class="article-table">
-                <thead><tr><th>Noticia</th><th>Sección</th><th>Estado</th><th>Actualización</th><th><span class="sr-only">Acciones</span></th></tr></thead>
+                <thead><tr><th>Noticia</th><th>Sección</th><th>Estado</th><th>Portada</th><th>Actualización</th><th><span class="sr-only">Acciones</span></th></tr></thead>
                 <tbody>
                     @forelse($articles as $article)
                         <tr>
@@ -32,7 +32,6 @@
                             </div></td>
                             <td>{{ $article->category?->name ?? 'Sin sección' }}</td>
                             <td><span class="status-pill {{ $article->status === 'published' ? 'status-published' : 'status-draft' }}">{{ $article->status === 'published' ? 'Publicada' : 'Borrador' }}</span>
-                                @if($article->is_featured)<span class="status-featured">Principal</span>@endif
                                 @can('changeStatus', $article)
                                     <form action="{{ route('admin.articles.status', $article) }}" method="post" class="status-inline-form">
                                         @csrf @method('PATCH')
@@ -45,6 +44,22 @@
                                     </form>
                                 @endcan
                             </td>
+                            <td class="table-feature">
+                                @if($article->is_featured)
+                                    <span class="status-featured table-featured">@include('components.icon', ['name' => 'star', 'size' => 14]) Principal</span>
+                                @elseif($article->status === 'published' && auth()->user()->can('manage-editorial'))
+                                    <form action="{{ route('admin.articles.feature', $article) }}" method="post">
+                                        @csrf @method('PATCH')
+                                        <button class="feature-list-action" type="submit" aria-label="Hacer noticia principal: {{ $article->title }}">
+                                            @include('components.icon', ['name' => 'star', 'size' => 15])<span>Hacer principal</span>
+                                        </button>
+                                    </form>
+                                @elseif($article->status !== 'published')
+                                    <span class="feature-unavailable">Publica para elegir</span>
+                                @else
+                                    <span class="feature-unavailable">—</span>
+                                @endif
+                            </td>
                             <td>{{ $article->updated_at->translatedFormat('d M Y') }}</td>
                             <td class="table-actions">
                                 @can('update', $article)<a class="icon-action" href="{{ route('admin.articles.edit', $article) }}" aria-label="Editar {{ $article->title }}">Editar</a>@endcan
@@ -56,7 +71,7 @@
                             </td>
                         </tr>
                     @empty
-                        <tr><td colspan="5"><div class="empty-admin"><span class="empty-icon">@include('components.icon', ['name' => 'star', 'size' => 26])</span><h3>Tu próxima historia empieza aquí.</h3><p>Escribe una noticia o revisa los cambios disponibles para tu perfil.</p>@can('create', \App\Models\Article::class)<a class="button button-red" href="{{ route('admin.articles.create') }}">Escribir noticia @include('components.icon', ['name' => 'arrow-right', 'size' => 15])</a>@endcan</div></td></tr>
+                        <tr><td colspan="6"><div class="empty-admin"><span class="empty-icon">@include('components.icon', ['name' => 'star', 'size' => 26])</span><h3>Tu próxima historia empieza aquí.</h3><p>Escribe una noticia o revisa los cambios disponibles para tu perfil.</p>@can('create', \App\Models\Article::class)<a class="button button-red" href="{{ route('admin.articles.create') }}">Escribir noticia @include('components.icon', ['name' => 'arrow-right', 'size' => 15])</a>@endcan</div></td></tr>
                     @endforelse
                 </tbody>
             </table>

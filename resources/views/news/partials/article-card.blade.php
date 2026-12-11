@@ -17,5 +17,6 @@
         @if($card->excerpt)
             <p>{{ $card->excerpt }}</p>
         @endif
+        <div class="story-byline">Por <strong>{{ $card->author_name ?: ($card->author?->name ?? 'Redacción Click 21') }}</strong></div>
     </div>
 </article>
