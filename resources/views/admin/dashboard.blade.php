@@ -36,22 +36,23 @@
         </div>
         <div class="table-wrap">
             <table class="article-table">
-                <thead><tr><th>Noticia</th><th>Tipo</th><th>Sección</th><th>Estado</th><th>Portada</th><th>Actualización</th><th><span class="sr-only">Acciones</span></th></tr></thead>
+                <thead><tr><th>Noticia</th><th>Sección</th><th>Estado</th><th>Portada</th><th>Actualización</th><th><span class="sr-only">Acciones</span></th></tr></thead>
                 <tbody>
                     @forelse($articles as $article)
                         <tr>
                             <td><div class="table-story">
                                 @if($article->featured_image)<img src="{{ $article->featured_image_url }}" alt="" loading="lazy">@else<span class="table-placeholder">C21</span>@endif
-                                <span><strong>{{ $article->title }}</strong><small>{{ $article->author_name ?: ($article->author?->name ?? 'Redacción Click 21') }} · /noticias/{{ $article->slug }}</small></span>
+                                <span>
+                                    <strong>{{ $article->title }}</strong>
+                                    <small>{{ $article->author_name ?: ($article->author?->name ?? 'Redacción Click 21') }} · /noticias/{{ $article->slug }}</small>
+                                    <span class="table-type-badges" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;">
+                                        <span class="type-pill {{ $article->is_reportaje ? 'is-reportaje' : '' }}">{{ $article->is_reportaje ? 'Reportaje' : 'Noticia' }}</span>
+                                        @if($article->hasVideo())
+                                            <span class="type-pill is-video">{{ $article->video_source === 'upload' ? 'Video local' : 'Video URL' }}</span>
+                                        @endif
+                                    </span>
+                                </span>
                             </div></td>
-                            <td>
-                                <div class="table-type-badges">
-                                    <span class="type-pill {{ $article->is_reportaje ? 'is-reportaje' : '' }}">{{ $article->is_reportaje ? 'Reportaje' : 'Noticia' }}</span>
-                                    @if($article->hasVideo())
-                                        <span class="type-pill is-video">{{ $article->video_source === 'upload' ? 'Video local' : 'Video URL' }}</span>
-                                    @endif
-                                </div>
-                            </td>
                             <td>{{ $article->category?->name ?? 'Sin sección' }}</td>
                             <td>
                                 @can('changeStatus', $article)
@@ -104,7 +105,7 @@
                             </td>
                         </tr>
                     @empty
-                        <tr><td colspan="7"><div class="empty-admin"><span class="empty-icon">@include('components.icon', ['name' => 'star', 'size' => 26])</span><h3>Tu próxima historia empieza aquí.</h3><p>Escribe una noticia o revisa los cambios disponibles para tu perfil.</p>@can('create', \App\Models\Article::class)<a class="button button-red" href="{{ route('admin.articles.create') }}">Escribir noticia @include('components.icon', ['name' => 'arrow-right', 'size' => 15])</a>@endcan</div></td></tr>
+                        <tr><td colspan="6"><div class="empty-admin"><span class="empty-icon">@include('components.icon', ['name' => 'star', 'size' => 26])</span><h3>Tu próxima historia empieza aquí.</h3><p>Escribe una noticia o revisa los cambios disponibles para tu perfil.</p>@can('create', \App\Models\Article::class)<a class="button button-red" href="{{ route('admin.articles.create') }}">Escribir noticia @include('components.icon', ['name' => 'arrow-right', 'size' => 15])</a>@endcan</div></td></tr>
                     @endforelse
                 </tbody>
             </table>

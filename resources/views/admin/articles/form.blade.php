@@ -26,54 +26,14 @@
                 <label for="author_name">Autor/a de la nota <span class="field-optional">— Nombre que aparecerá publicado</span></label>
                 <input id="author_name" name="author_name" maxlength="120" value="{{ old('author_name', $article->author_name ?: auth()->user()->name) }}" placeholder="Nombre de quien escribió la noticia">
                 <label for="body">Contenido de la noticia <span class="required-mark">*</span></label>
-                <textarea id="body" name="body" rows="14" data-media-upload="{{ route('admin.media.store') }}" required>{{ old('body', $article->body) }}</textarea>
+                <textarea id="body" name="body" rows="14" data-media-upload="{{ route('admin.media.store') }}">{{ old('body', $article->body) }}</textarea>
                 @error('body')<span class="field-error">{{ $message }}</span>@enderror
             </section>
             <section class="admin-panel editor-panel">
                 <div class="editor-section-heading"><span class="step-number">02</span><div><h2>Imagen de portada</h2><p>Una imagen ayuda a que cada historia encuentre su lugar.</p></div></div>
                 <div class="cover-preview-wrap" data-image-preview-wrap @if(!$article->featured_image) hidden @endif>
                     <img class="cover-preview" data-image-preview src="{{ $article->featured_image_url ?? '' }}" alt="{{ $article->image_alt ?: 'Vista previa de la imagen de portada' }}">
-                    <section class="admin-panel editor-panel">
-                <div class="editor-section-heading"><span class="step-number">04</span><div><h2>Video del reportaje <span class="field-optional">(opcional)</span></h2><p>Comparte un video subido a Facebook/YouTube o súbelo directo al servidor local.</p></div></div>
-                @php
-                    $currentVideoSource = old('video_source', $article->video_source ?? '');
-                @endphp
-                <div data-video-source-picker>
-                    <label for="video_source">Origen del video</label>
-                    <select id="video_source" name="video_source" data-video-source-select>
-                        <option value="" @selected($currentVideoSource === '')>Sin video</option>
-                        <option value="url" @selected($currentVideoSource === 'url')>Enlace externo (Facebook, YouTube, Vimeo o MP4)</option>
-                        <option value="upload" @selected($currentVideoSource === 'upload')>Subir archivo de video al servidor</option>
-                    </select>
-
-                    <div data-video-panel="url" @if($currentVideoSource !== 'url') hidden @endif>
-                        <label for="video_url">URL del video</label>
-                        <input id="video_url" name="video_url" type="url" maxlength="500" value="{{ old('video_url', $article->video_url) }}" placeholder="https://www.facebook.com/Click21/videos/...">
-                        <span class="field-hint">Pega el enlace público del video en Facebook, YouTube, Vimeo o un archivo MP4 directo.</span>
-                        @error('video_url')<span class="field-error">{{ $message }}</span>@enderror
-                    </div>
-
-                    <div data-video-panel="upload" @if($currentVideoSource !== 'upload') hidden @endif>
-                        @if($article->video_path)
-                            <div class="video-current-preview">
-                                <video controls preload="metadata" src="{{ $article->video_file_url }}"></video>
-                            </div>
-                        @endif
-                        <label for="video_file">{{ $article->video_path ? 'Reemplazar video en el servidor' : 'Subir video al servidor' }}</label>
-                        <input id="video_file" name="video_file" type="file" accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov">
-                        <span class="field-hint">MP4, WebM o MOV · máximo 100 MB (almacenado en el servidor local).</span>
-                        @error('video_file')<span class="field-error">{{ $message }}</span>@enderror
-                    </div>
-
-                    @if($article->hasVideo())
-                        <label class="checkbox-label" style="margin-top:12px;">
-                            <input type="checkbox" name="remove_video" value="1" @checked(old('remove_video'))>
-                            <span>Quitar el video actual al guardar</span>
-                        </label>
-                    @endif
                 </div>
-            </section>
-        </div>
                 <label for="image">Subir imagen</label>
                 <input id="image" name="image" type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" data-image-preview-input>
                 <span class="field-hint">JPG, PNG o WebP · máximo 5 MB. Puedes insertar imágenes dentro del texto con el botón del editor.</span>
@@ -86,50 +46,10 @@
                 <label for="tags">Etiquetas <span class="field-optional">— separadas por coma</span></label>
                 <input id="tags" name="tags" value="{{ old('tags', $tagNames) }}" placeholder="comunidad, ciudad, cultura">
                 <span class="field-hint">Las etiquetas se crean automáticamente al guardar.</span>
-                <div class="two-column-fields">
+                <div class="two-column-fields" style="display:grid;grid-template-columns:1fr;">
                     <div><label for="seo_title">Título para buscadores</label><input id="seo_title" name="seo_title" value="{{ old('seo_title', $article->seo_title) }}" maxlength="180" placeholder="Si lo dejas vacío, usaremos el título"></div>
                     <div><label for="seo_description">Descripción para buscadores</label><textarea id="seo_description" name="seo_description" rows="3" maxlength="300" placeholder="Un resumen corto para buscadores">{{ old('seo_description', $article->seo_description) }}</textarea></div>
-                    <section class="admin-panel editor-panel">
-                <div class="editor-section-heading"><span class="step-number">04</span><div><h2>Video del reportaje <span class="field-optional">(opcional)</span></h2><p>Comparte un video subido a Facebook/YouTube o súbelo directo al servidor local.</p></div></div>
-                @php
-                    $currentVideoSource = old('video_source', $article->video_source ?? '');
-                @endphp
-                <div data-video-source-picker>
-                    <label for="video_source">Origen del video</label>
-                    <select id="video_source" name="video_source" data-video-source-select>
-                        <option value="" @selected($currentVideoSource === '')>Sin video</option>
-                        <option value="url" @selected($currentVideoSource === 'url')>Enlace externo (Facebook, YouTube, Vimeo o MP4)</option>
-                        <option value="upload" @selected($currentVideoSource === 'upload')>Subir archivo de video al servidor</option>
-                    </select>
-
-                    <div data-video-panel="url" @if($currentVideoSource !== 'url') hidden @endif>
-                        <label for="video_url">URL del video</label>
-                        <input id="video_url" name="video_url" type="url" maxlength="500" value="{{ old('video_url', $article->video_url) }}" placeholder="https://www.facebook.com/Click21/videos/...">
-                        <span class="field-hint">Pega el enlace público del video en Facebook, YouTube, Vimeo o un archivo MP4 directo.</span>
-                        @error('video_url')<span class="field-error">{{ $message }}</span>@enderror
-                    </div>
-
-                    <div data-video-panel="upload" @if($currentVideoSource !== 'upload') hidden @endif>
-                        @if($article->video_path)
-                            <div class="video-current-preview">
-                                <video controls preload="metadata" src="{{ $article->video_file_url }}"></video>
-                            </div>
-                        @endif
-                        <label for="video_file">{{ $article->video_path ? 'Reemplazar video en el servidor' : 'Subir video al servidor' }}</label>
-                        <input id="video_file" name="video_file" type="file" accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov">
-                        <span class="field-hint">MP4, WebM o MOV · máximo 100 MB (almacenado en el servidor local).</span>
-                        @error('video_file')<span class="field-error">{{ $message }}</span>@enderror
-                    </div>
-
-                    @if($article->hasVideo())
-                        <label class="checkbox-label" style="margin-top:12px;">
-                            <input type="checkbox" name="remove_video" value="1" @checked(old('remove_video'))>
-                            <span>Quitar el video actual al guardar</span>
-                        </label>
-                    @endif
                 </div>
-            </section>
-        </div>
             </section>
             <section class="admin-panel editor-panel">
                 <div class="editor-section-heading"><span class="step-number">04</span><div><h2>Video del reportaje <span class="field-optional">(opcional)</span></h2><p>Comparte un video subido a Facebook/YouTube o súbelo directo al servidor local.</p></div></div>
