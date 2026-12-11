@@ -1,14 +1,6 @@
 import './bootstrap';
 import { animate } from 'motion/mini';
 
-const slugify = (value) => value
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase()
-    .trim()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '');
-
 document.addEventListener('DOMContentLoaded', () => {
     const revealElements = document.querySelectorAll('[data-reveal]');
 
@@ -36,24 +28,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
         revealElements.forEach((element) => revealObserver.observe(element));
     }
-
-    const categoryName = document.querySelector('[data-category-name]');
-    const categorySlug = document.querySelector('[data-category-slug]');
-    let categorySlugEdited = Boolean(categorySlug?.value);
-
-    categorySlug?.addEventListener('input', () => { categorySlugEdited = true; });
-    categoryName?.addEventListener('input', () => {
-        if (categorySlug && !categorySlugEdited) categorySlug.value = slugify(categoryName.value);
-    });
-
-    const sectionName = document.querySelector('[data-section-name]');
-    const sectionSlug = document.querySelector('[data-section-slug]');
-    let sectionSlugEdited = Boolean(sectionSlug?.value);
-
-    sectionSlug?.addEventListener('input', () => { sectionSlugEdited = true; });
-    sectionName?.addEventListener('input', () => {
-        if (sectionSlug && !sectionSlugEdited) sectionSlug.value = slugify(sectionName.value);
-    });
 
     const imageInput = document.querySelector('[data-image-preview-input]');
     const imagePreview = document.querySelector('[data-image-preview]');

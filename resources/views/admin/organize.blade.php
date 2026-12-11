@@ -50,17 +50,30 @@
                     </div>
                 </section>
             @empty
-                <div class="admin-panel empty-admin"><h2>La portada empieza con una sección.</h2><p>Crea una abajo y después arrastra tus historias favoritas.</p></div>
+                <div class="admin-panel empty-admin"><h2>La portada empieza con una sección.</h2><p>Crea la primera en el panel de secciones y después arrastra tus historias favoritas.</p></div>
             @endforelse
             <section class="admin-panel section-manager">
-                <div class="panel-heading"><div><span class="eyebrow">ESTRUCTURA DE LA PORTADA</span><h2>Crear una sección</h2></div></div>
-                <p>Cada sección aparece como un bloque independiente en la página inicial.</p>
+                <div class="panel-heading"><div><span class="eyebrow">ESTRUCTURA DE LA PORTADA</span><h2>Gestionar secciones de portada</h2></div></div>
+                <p>Crea secciones y administra su nombre o visibilidad desde este mismo lugar.</p>
                 <form action="{{ route('admin.sections.store') }}" method="post" class="section-create-form editor-form">
                     @csrf
-                    <div><label for="section-name">Nombre</label><input id="section-name" name="name" maxlength="80" placeholder="Ej. Agenda cultural" data-section-name required></div>
-                    <div><label for="section-slug">Identificador</label><input id="section-slug" name="slug" maxlength="100" placeholder="agenda-cultural" data-section-slug required></div>
+                    <div><label for="section-name">Nombre de la sección</label><input id="section-name" name="name" maxlength="80" placeholder="Ej. Agenda cultural" required></div>
                     <button class="button button-outline" type="submit">Crear sección @include('components.icon', ['name' => 'plus', 'size' => 15])</button>
                 </form>
+                <div class="section-directory-list">
+                    @forelse($sections as $section)
+                        <form action="{{ route('admin.sections.update', $section) }}" method="post" class="section-directory-row editor-form">
+                            @csrf @method('PUT')
+                            <label class="checkbox-label"><input type="checkbox" name="is_active" value="1" @checked($section->is_active)><span class="sr-only">Mostrar sección</span></label>
+                            <input aria-label="Nombre de la sección" name="name" value="{{ $section->name }}" maxlength="80" required>
+                            <button class="icon-action" type="submit">Guardar</button>
+                            <button class="icon-action icon-action-danger" type="submit" form="delete-section-{{ $section->id }}" data-confirm="¿Eliminar esta sección de la portada? Las noticias seguirán guardadas.">Eliminar</button>
+                        </form>
+                        <form id="delete-section-{{ $section->id }}" action="{{ route('admin.sections.destroy', $section) }}" method="post" data-confirm="¿Eliminar esta sección de la portada? Las noticias seguirán guardadas.">@csrf @method('DELETE')</form>
+                    @empty
+                        <p class="empty-note">Aún no hay secciones. Crea la primera con el formulario de arriba.</p>
+                    @endforelse
+                </div>
             </section>
         </div>
 
@@ -77,37 +90,16 @@
         </aside>
     </section>
 
-    <section class="admin-panel section-directory">
-        <div class="panel-heading"><div><span class="eyebrow">ADMINISTRA TUS SECCIONES</span><h2>Nombres y direcciones</h2></div></div>
-        <p>Activa o pausa los bloques y ajusta el nombre y la dirección que aparece en tu portada.</p>
-        <div class="section-directory-list">
-            @foreach($sections as $section)
-                <form action="{{ route('admin.sections.update', $section) }}" method="post" class="section-directory-row editor-form">
-                    @csrf @method('PUT')
-                    <label class="checkbox-label"><input type="checkbox" name="is_active" value="1" @checked($section->is_active)><span class="sr-only">Mostrar sección</span></label>
-                    <input aria-label="Nombre de la sección" name="name" value="{{ $section->name }}" maxlength="80" required>
-                    <label class="sr-only" for="section-slug-{{ $section->id }}">Slug de la sección</label>
-                    <input id="section-slug-{{ $section->id }}" name="slug" value="{{ $section->slug }}" maxlength="100" required>
-                    <button class="icon-action" type="submit">Guardar</button>
-                    <button class="icon-action icon-action-danger" type="submit" form="delete-section-{{ $section->id }}" data-confirm="¿Eliminar esta sección de la portada? Las noticias seguirán guardadas.">Eliminar</button>
-                </form>
-                <form id="delete-section-{{ $section->id }}" action="{{ route('admin.sections.destroy', $section) }}" method="post" data-confirm="¿Eliminar esta sección de la portada? Las noticias seguirán guardadas.">@csrf @method('DELETE')</form>
-            @endforeach
-        </div>
-    </section>
-
     <section class="admin-panel section-directory page-directory">
-        <div class="panel-heading"><div><span class="eyebrow">PÁGINAS TEMÁTICAS</span><h2>Categorías y direcciones</h2></div></div>
-        <p>Estas secciones tienen página propia. Cambia su nombre, URL o visibilidad cuando lo necesites.</p>
+        <div class="panel-heading"><div><span class="eyebrow">PÁGINAS TEMÁTICAS</span><h2>Páginas del sitio</h2></div></div>
+        <p>La dirección se genera desde el nombre. Al renombrar una página, su dirección se actualiza y la anterior redirige automáticamente.</p>
         <div class="section-directory-list">
             @foreach($categories as $category)
                 <div class="category-directory-item">
                     <form id="update-category-{{ $category->id }}" action="{{ route('admin.categories.update', $category) }}" method="post" class="section-directory-row editor-form">
                         @csrf @method('PUT')
                         <label class="checkbox-label"><input type="checkbox" name="is_active" value="1" @checked($category->is_active)><span class="sr-only">Mostrar página</span></label>
-                        <input aria-label="Nombre de la categoría" name="name" value="{{ $category->name }}" maxlength="80" required>
-                        <label class="sr-only" for="category-slug-{{ $category->id }}">Slug de la página</label>
-                        <input id="category-slug-{{ $category->id }}" name="slug" value="{{ $category->slug }}" maxlength="100" required>
+                        <input aria-label="Nombre de la página" name="name" value="{{ $category->name }}" maxlength="80" required>
                         <input aria-label="Descripción de {{ $category->name }}" name="description" value="{{ $category->description }}" maxlength="500" placeholder="Descripción opcional">
                         <button class="icon-action" type="submit">Guardar</button>
                         <a class="icon-action" href="{{ route('category.show', $category->slug) }}" target="_blank" rel="noopener">Ver</a>

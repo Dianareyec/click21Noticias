@@ -24,7 +24,9 @@ class NewsroomTest extends TestCase
 
         $this->get('/')
             ->assertOk()
-            ->assertSee($article->title);
+            ->assertSee($article->title)
+            ->assertSee('MÉXICO <span class="topline-dot">•</span>', false)
+            ->assertSee('EDICIÓN LOCAL <b>·</b> ESTADO DE MÉXICO', false);
 
         $this->get('/seguridad')
             ->assertOk()
@@ -134,6 +136,7 @@ class NewsroomTest extends TestCase
             ->assertSee('data-media-upload')
             ->assertSee('data-image-preview-input')
             ->assertDontSee('name="slug"', false)
+            ->assertDontSee('name="new_category_slug"', false)
             ->assertSee('tinymce@7.9.1');
     }
 
@@ -222,6 +225,46 @@ class NewsroomTest extends TestCase
         $this->assertDatabaseHas('articles', ['slug' => 'titulo-de-prueba-en-monterrey-2']);
     }
 
+    public function test_category_page_urls_are_generated_from_names_and_remain_unique(): void
+    {
+        $editor = User::factory()->create(['role' => 'editor']);
+        $payload = [
+            'title' => 'Una noticia de prueba',
+            'body' => '<p>Contenido editorial.</p>',
+            'status' => 'draft',
+            'new_category_name' => 'Cultura y comunidad',
+        ];
+
+        $this->actingAs($editor)->post(route('admin.articles.store'), $payload)->assertRedirect();
+        $payload['title'] = 'Otra noticia de prueba';
+        $this->actingAs($editor)->post(route('admin.articles.store'), $payload)->assertRedirect();
+
+        $this->assertDatabaseHas('categories', ['name' => 'Cultura y comunidad', 'slug' => 'cultura-y-comunidad']);
+        $this->assertDatabaseHas('categories', ['name' => 'Cultura y comunidad', 'slug' => 'cultura-y-comunidad-2']);
+    }
+
+    public function test_homepage_section_identifiers_are_generated_and_unique_from_names(): void
+    {
+        $editor = User::factory()->create(['role' => 'editor']);
+
+        $this->actingAs($editor)
+            ->post(route('admin.sections.store'), ['name' => 'Agenda cultural'])
+            ->assertRedirect();
+        $this->actingAs($editor)
+            ->post(route('admin.sections.store'), ['name' => 'Agenda cultural'])
+            ->assertRedirect();
+
+        $this->assertDatabaseHas('homepage_sections', ['name' => 'Agenda cultural', 'slug' => 'agenda-cultural']);
+        $this->assertDatabaseHas('homepage_sections', ['name' => 'Agenda cultural', 'slug' => 'agenda-cultural-2']);
+
+        $section = HomepageSection::where('slug', 'agenda-cultural-2')->firstOrFail();
+        $this->actingAs($editor)
+            ->put(route('admin.sections.update', $section), ['name' => 'Música local', 'is_active' => '1'])
+            ->assertRedirect();
+
+        $this->assertSame('musica-local', $section->fresh()->slug);
+    }
+
     public function test_status_managers_can_only_change_publication_status(): void
     {
         $manager = User::factory()->create(['role' => 'status_manager']);
@@ -290,10 +333,13 @@ class NewsroomTest extends TestCase
             ->get(route('admin.organize'))
             ->assertOk()
             ->assertSee('Portada y secciones')
-            ->assertSee('Categorías y direcciones')
+            ->assertSee('Gestionar secciones de portada')
+            ->assertSee('Páginas del sitio')
+            ->assertDontSee('name="slug"', false)
             ->assertSee('data-featured-image', false)
             ->assertSee('src="https://example.com/portada.jpg"', false)
             ->assertSee('aria-label="Hacer principal: Una historia cercana"', false);
+        $this->assertSame(1, substr_count($organizeResponse->getContent(), 'class="admin-panel section-manager"'));
         $this->assertSame(2, substr_count($organizeResponse->getContent(), 'data-feature-for="'.$article->id.'"'));
 
         $this->actingAs($editor)
@@ -381,7 +427,7 @@ class NewsroomTest extends TestCase
         $this->assertFalse($draft->fresh()->is_featured);
     }
 
-    public function test_editor_can_change_a_category_page_slug(): void
+    public function test_category_page_url_updates_automatically_when_renamed(): void
     {
         $editor = User::factory()->create();
         $category = Category::create(['name' => 'Seguridad', 'slug' => 'seguridad']);
@@ -390,7 +436,6 @@ class NewsroomTest extends TestCase
         $this->actingAs($editor)
             ->put(route('admin.categories.update', $category), [
                 'name' => 'Seguridad local',
-                'slug' => 'seguridad-local',
                 'description' => 'Historias de nuestra comunidad.',
                 'is_active' => '1',
             ])

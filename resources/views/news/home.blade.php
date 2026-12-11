@@ -5,7 +5,7 @@
 
 @section('content')
     <section class="edition-bar site-wrap" aria-label="Edición">
-        <span>EDICIÓN LOCAL <b>·</b> NUEVO LEÓN</span>
+        <span>EDICIÓN LOCAL <b>·</b> ESTADO DE MÉXICO</span>
         <span>LECTURAS QUE NOS ACERCAN</span>
         <a href="{{ route('news.search') }}">Explorar noticias @include('components.icon', ['name' => 'arrow-up-right', 'size' => 13])</a>
     </section>

@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#f5f2e9">
+    <meta name="theme-color" content="#fff8f4">
     <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}">
     <meta name="description" content="@yield('meta_description', 'Historias locales, cultura y actualidad contadas desde cerca. Lee Click 21 Noticias.')">
     <meta property="og:site_name" content="Click 21 Noticias">
@@ -41,7 +41,7 @@
 <body class="news-site">
     <div class="topline">
         <div class="site-wrap topline-inner">
-            <span>MONTERREY, NUEVO LEÓN <span class="topline-dot">•</span> {{ now()->translatedFormat('l, d \d\e F \d\e Y') }}</span>
+            <span>MÉXICO <span class="topline-dot">•</span> {{ now()->translatedFormat('l, d \d\e F \d\e Y') }}</span>
             <span class="topline-note">Las historias que nos conectan.</span>
         </div>
     </div>

@@ -97,16 +97,7 @@ class AdminController extends Controller
             'author_name' => ['nullable', 'string', 'max:120'],
             'body' => ['required', 'string'],
             'category_id' => ['nullable', 'integer', 'exists:categories,id'],
-            'new_category_name' => ['nullable', 'string', 'max:80', 'required_with:new_category_slug'],
-            'new_category_slug' => [
-                'nullable',
-                'string',
-                'max:100',
-                'regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/',
-                'not_in:admin,buscar,noticias,up',
-                'required_with:new_category_name',
-                'unique:categories,slug',
-            ],
+            'new_category_name' => ['nullable', 'string', 'max:80'],
             'tags' => ['nullable', 'string', 'max:500'],
             'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
             'image_alt' => ['nullable', 'string', 'max:180'],
@@ -133,7 +124,7 @@ class AdminController extends Controller
             if (! empty($validated['new_category_name'])) {
                 $category = Category::create([
                     'name' => $validated['new_category_name'],
-                    'slug' => $validated['new_category_slug'],
+                    'slug' => $this->generateCategorySlug($validated['new_category_name']),
                     'is_active' => true,
                 ]);
                 $categoryId = $category->id;
@@ -302,6 +293,43 @@ class AdminController extends Controller
         return $slug;
     }
 
+    private function generateCategorySlug(string $name, ?int $categoryId = null): string
+    {
+        $base = Str::limit(Str::slug($name) ?: 'pagina', 100, '');
+        $slug = $base;
+        $suffix = 2;
+        $reservedSlugs = ['admin', 'buscar', 'noticias', 'up'];
+
+        while (in_array($slug, $reservedSlugs, true)
+            || Category::query()
+                ->where('slug', $slug)
+                ->when($categoryId, fn ($query) => $query->whereKeyNot($categoryId))
+                ->exists()) {
+            $ending = '-'.$suffix++;
+            $slug = Str::limit($base, 100 - strlen($ending), '').$ending;
+        }
+
+        return $slug;
+    }
+
+    private function generateSectionSlug(string $name, ?int $sectionId = null): string
+    {
+        $base = Str::limit(Str::slug($name) ?: 'seccion', 100, '');
+        $slug = $base;
+        $suffix = 2;
+
+        while ($slug === 'en-portada'
+            || HomepageSection::query()
+                ->where('slug', $slug)
+                ->when($sectionId, fn ($query) => $query->whereKeyNot($sectionId))
+                ->exists()) {
+            $ending = '-'.$suffix++;
+            $slug = Str::limit($base, 100 - strlen($ending), '').$ending;
+        }
+
+        return $slug;
+    }
+
     public function organize(): View
     {
         $sections = HomepageSection::query()
@@ -406,10 +434,12 @@ class AdminController extends Controller
     {
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:80'],
-            'slug' => ['required', 'string', 'max:100', 'alpha_dash:ascii', 'not_in:en-portada', 'unique:homepage_sections,slug'],
         ]);
 
-        HomepageSection::create($validated);
+        HomepageSection::create([
+            'name' => $validated['name'],
+            'slug' => $this->generateSectionSlug($validated['name']),
+        ]);
 
         return back()->with('success', 'La sección se creó correctamente.');
     }
@@ -420,20 +450,14 @@ class AdminController extends Controller
 
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:80'],
-            'slug' => [
-                'required',
-                'string',
-                'max:100',
-                'alpha_dash:ascii',
-                'not_in:en-portada',
-                Rule::unique('homepage_sections', 'slug')->ignore($section->id),
-            ],
             'is_active' => ['nullable', 'boolean'],
         ]);
 
         $section->update([
             'name' => $validated['name'],
-            'slug' => $validated['slug'],
+            'slug' => $validated['name'] === $section->name
+                ? $section->slug
+                : $this->generateSectionSlug($validated['name'], $section->id),
             'is_active' => $request->boolean('is_active'),
         ]);
 
@@ -453,14 +477,6 @@ class AdminController extends Controller
     {
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:80'],
-            'slug' => [
-                'required',
-                'string',
-                'max:100',
-                'regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/',
-                'not_in:admin,buscar,noticias,up',
-                Rule::unique('categories', 'slug')->ignore($category->id),
-            ],
             'description' => ['nullable', 'string', 'max:500'],
             'is_active' => ['nullable', 'boolean'],
         ]);
@@ -470,7 +486,9 @@ class AdminController extends Controller
 
             $category->update([
                 'name' => $validated['name'],
-                'slug' => $validated['slug'],
+                'slug' => $validated['name'] === $category->name
+                    ? $category->slug
+                    : $this->generateCategorySlug($validated['name'], $category->id),
                 'description' => $validated['description'] ?? null,
                 'is_active' => $request->boolean('is_active'),
             ]);

@@ -74,23 +74,20 @@
             </section>
             <section class="admin-panel editor-panel">
                 <span class="eyebrow">PÁGINAS DINÁMICAS</span>
-                <label for="category_id">Sección de la noticia</label>
+                <label for="category_id">Página temática de la noticia</label>
                 <select id="category_id" name="category_id">
-                    <option value="">Sin sección temática</option>
+                    <option value="">Sin página temática</option>
                     @foreach($categories as $category)
-                        <option value="{{ $category->id }}" @selected((string) old('category_id', $article->category_id) === (string) $category->id)>{{ $category->name }} — /{{ $category->slug }}</option>
+                        <option value="{{ $category->id }}" @selected((string) old('category_id', $article->category_id) === (string) $category->id)>{{ $category->name }}</option>
                     @endforeach
                 </select>
                 @if($canManageEditorial)
                     <details class="inline-category">
-                        <summary>@include('components.icon', ['name' => 'plus', 'size' => 14]) Crear sección o página</summary>
-                        <label for="new_category_name">Nombre de la nueva sección</label>
-                        <input id="new_category_name" name="new_category_name" maxlength="80" value="{{ old('new_category_name') }}" placeholder="Ej. Seguridad" data-category-name>
-                        <label for="new_category_slug">Dirección de la página</label>
-                        <div class="slug-input-wrap"><span>/</span><input id="new_category_slug" name="new_category_slug" maxlength="100" value="{{ old('new_category_slug') }}" placeholder="seguridad" data-category-slug></div>
-                        <span class="field-hint">La página se publicará en /tu-seccion.</span>
+                        <summary>@include('components.icon', ['name' => 'plus', 'size' => 14]) Crear página temática</summary>
+                        <label for="new_category_name">Nombre de la página</label>
+                        <input id="new_category_name" name="new_category_name" maxlength="80" value="{{ old('new_category_name') }}" placeholder="Ej. Seguridad">
+                        <span class="field-hint">La dirección se generará automáticamente a partir del nombre.</span>
                         @error('new_category_name')<span class="field-error">{{ $message }}</span>@enderror
-                        @error('new_category_slug')<span class="field-error">{{ $message }}</span>@enderror
                     </details>
                 @endif
             </section>

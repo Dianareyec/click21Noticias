@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <meta name="theme-color" content="#f5f2e9">
+    <meta name="theme-color" content="#fff8f4">
     <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}">
     <title>@yield('title', 'Panel editorial') — Click 21</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
