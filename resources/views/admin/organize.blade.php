@@ -15,10 +15,17 @@
     <section class="featured-chooser admin-panel" aria-labelledby="featured-heading">
         <div class="featured-chooser-copy"><span class="eyebrow">EN LO MÁS ALTO DE LA PORTADA</span><h2 id="featured-heading">Noticia principal · solo una</h2><p>Esta historia abre la página de inicio. Elige otra con la estrella o arrástrala aquí para sustituirla.</p></div>
         <div class="featured-current" data-featured-target data-featured-dropzone data-article-id="{{ $featuredArticle?->id ?? '' }}" role="region" aria-label="Espacio de la noticia principal">
-            <span class="featured-current-mark" aria-hidden="true">@include('components.icon', ['name' => 'star', 'size' => 22])</span>
+            <div class="featured-current-visual">
+                <img class="featured-current-image" data-featured-image src="{{ $featuredArticle?->featured_image_url ?? '' }}" alt="" @if(!$featuredArticle || !$featuredArticle->featured_image_url) hidden @endif>
+                <span class="featured-image-placeholder" data-featured-image-placeholder @if($featuredArticle?->featured_image_url) hidden @endif>
+                    @include('components.icon', ['name' => 'image', 'size' => 20])
+                    <small>Sin portada</small>
+                </span>
+                <span class="featured-current-mark" aria-hidden="true">@include('components.icon', ['name' => 'star', 'size' => 17])</span>
+            </div>
             <div class="featured-current-copy" data-featured-copy>
                 @if($featuredArticle)
-                    <span class="featured-current-state">PRINCIPAL ACTUAL</span><strong>{{ $featuredArticle->title }}</strong><span>No aparece en ninguna otra sección de la portada.</span>
+                    <span class="featured-current-state">PRINCIPAL ACTUAL</span><strong>{{ $featuredArticle->title }}</strong><span>{{ $featuredArticle->featured_image_url ? 'No aparece en ninguna otra sección de la portada.' : 'Añade una imagen de portada para completar esta noticia principal.' }}</span>
                 @else
                     <span class="featured-current-state">ESPACIO EXCLUSIVO</span><strong>Arrastra aquí una noticia</strong><span>También puedes elegirla con la estrella de la bandeja o desde el listado.</span>
                 @endif
@@ -32,7 +39,7 @@
                 <section class="admin-panel section-drop-panel">
                     <header class="drop-panel-heading">
                         <span class="drag-symbol" aria-hidden="true">@include('components.icon', ['name' => 'grip', 'size' => 17])</span>
-                        <div><span class="eyebrow">SECCIÓN {{ str_pad((string) $loop->iteration, 2, '0', STR_PAD_LEFT) }} · {{ $section->is_active ? 'VISIBLE' : 'OCULTA' }}</span><h2>{{ $section->name }}</h2><p class="section-drop-description">Puede incluir varias historias; no es la noticia principal.</p></div>
+                        <div><span class="eyebrow">SECCIÓN {{ str_pad((string) $loop->iteration, 2, '0', STR_PAD_LEFT) }} · {{ $section->is_active ? 'VISIBLE' : 'OCULTA' }}</span><h2>{{ $section->name }}</h2><p class="section-drop-description">Usa la estrella de una historia para moverla al espacio principal.</p></div>
                         <span class="section-item-count" data-section-count="{{ $section->id }}">{{ $section->articles->count() }} historias</span>
                     </header>
                     <div class="drop-zone" data-section-dropzone data-section-id="{{ $section->id }}" aria-label="Historias de {{ $section->name }}">
@@ -58,7 +65,7 @@
         </div>
 
         <aside class="admin-panel article-library">
-            <div class="library-heading"><span class="eyebrow">BANDEJA DE HISTORIAS</span><h2>Noticias publicadas</h2><p>Arrastra una historia a una sección o pulsa su estrella “Hacer principal”. La estrella marcada indica la única noticia principal.</p></div>
+            <div class="library-heading"><span class="eyebrow">BANDEJA DE HISTORIAS</span><h2>Noticias publicadas</h2><p>Arrastra una historia a una sección o usa su estrella para hacerla principal. Puedes hacerlo también desde una sección.</p></div>
             <div class="library-list" data-article-library>
                 @forelse($articles as $article)
                     @include('admin.partials.organize-card', ['article' => $article, 'inLibrary' => true])

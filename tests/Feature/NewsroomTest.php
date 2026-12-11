@@ -260,19 +260,25 @@ class NewsroomTest extends TestCase
         $editor = User::factory()->create();
         $section = HomepageSection::create(['name' => 'Cultura local', 'slug' => 'cultura-local']);
         $article = $this->publishedArticle();
+        $section->articles()->attach($article->id, ['position' => 0]);
         $featuredArticle = Article::create([
             'title' => 'La noticia principal de ejemplo',
             'slug' => 'noticia-principal-de-ejemplo',
             'body' => '<p>La noticia principal.</p>',
+            'featured_image' => 'https://example.com/portada.jpg',
             'status' => 'published',
             'published_at' => now()->subHour(),
         ]);
 
-        $this->actingAs($editor)
+        $organizeResponse = $this->actingAs($editor)
             ->get(route('admin.organize'))
             ->assertOk()
             ->assertSee('Portada y secciones')
-            ->assertSee('Categorías y direcciones');
+            ->assertSee('Categorías y direcciones')
+            ->assertSee('data-featured-image', false)
+            ->assertSee('src="https://example.com/portada.jpg"', false)
+            ->assertSee('aria-label="Hacer principal: Una historia cercana"', false);
+        $this->assertSame(2, substr_count($organizeResponse->getContent(), 'data-feature-for="'.$article->id.'"'));
 
         $this->actingAs($editor)
             ->postJson(route('admin.organize.save'), [

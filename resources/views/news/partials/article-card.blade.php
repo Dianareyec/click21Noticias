@@ -7,16 +7,16 @@
         @endif
     </a>
     <div class="story-card-body">
-        <div class="story-kicker">
+        <div class="story-byline">Por <strong>{{ $card->author_name ?: ($card->author?->name ?? 'Redacción Click 21') }}</strong></div>
+        <h3><a href="{{ route('news.article', $card->slug) }}">{{ $card->title }}</a></h3>
+        @if($card->excerpt)
+            <p>{{ $card->excerpt }}</p>
+        @endif
+        <div class="story-kicker story-meta">
             @if($card->category)
                 <a href="{{ route('category.show', $card->category->slug) }}">{{ $card->category->name }}</a>
             @endif
             <time datetime="{{ $card->published_at?->toAtomString() }}">{{ $card->published_at?->translatedFormat('d M · H:i') }}</time>
         </div>
-        <h3><a href="{{ route('news.article', $card->slug) }}">{{ $card->title }}</a></h3>
-        @if($card->excerpt)
-            <p>{{ $card->excerpt }}</p>
-        @endif
-        <div class="story-byline">Por <strong>{{ $card->author_name ?: ($card->author?->name ?? 'Redacción Click 21') }}</strong></div>
     </div>
 </article>

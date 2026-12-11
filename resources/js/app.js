@@ -122,6 +122,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const organizationStatus = document.querySelector('[data-organization-status]');
     const featuredTarget = document.querySelector('[data-featured-target]');
     const featuredCopy = featuredTarget?.querySelector('[data-featured-copy]');
+    const featuredImage = featuredTarget?.querySelector('[data-featured-image]');
+    const featuredImagePlaceholder = featuredTarget?.querySelector('[data-featured-image-placeholder]');
 
     if (organizationSave && featuredTarget) {
         let draggedCard = null;
@@ -176,7 +178,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (!draggedCard) return;
 
             const articleId = event.dataTransfer.getData('text/plain') || draggedCard.dataset.articleId;
-            selectFeaturedArticle(articleId, draggedCard.dataset.title);
+            selectFeaturedArticle(articleId, draggedCard.dataset.title, draggedCard.dataset.image);
         });
 
         document.querySelectorAll('[data-assign-article]').forEach((select) => {
@@ -192,6 +194,12 @@ document.addEventListener('DOMContentLoaded', () => {
         });
 
         document.addEventListener('click', (event) => {
+            const featureButton = event.target.closest('[data-feature-for]');
+            if (featureButton) {
+                setFeaturedFromButton(featureButton);
+                return;
+            }
+
             const removeButton = event.target.closest('[data-remove-from-section]');
             if (!removeButton) return;
 
@@ -248,14 +256,31 @@ document.addEventListener('DOMContentLoaded', () => {
             if (fromLibrary) {
                 cardToMove.classList.remove('library-card', 'is-dragging');
                 cardToMove.querySelector('[data-assign-article]')?.remove();
-                const featureButton = cardToMove.querySelector('[data-feature-for]');
                 const removeButton = document.createElement('button');
                 removeButton.className = 'section-remove';
                 removeButton.type = 'button';
                 removeButton.dataset.removeFromSection = '';
                 removeButton.setAttribute('aria-label', `Quitar ${card.dataset.title} de esta sección`);
-                removeButton.textContent = 'Quitar';
-                featureButton?.replaceWith(removeButton);
+                removeButton.title = 'Quitar de esta sección';
+
+                const removeIcon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+                removeIcon.setAttribute('width', '15');
+                removeIcon.setAttribute('height', '15');
+                removeIcon.setAttribute('viewBox', '0 0 24 24');
+                removeIcon.setAttribute('fill', 'none');
+                removeIcon.setAttribute('stroke', 'currentColor');
+                removeIcon.setAttribute('stroke-width', '1.7');
+                removeIcon.setAttribute('stroke-linecap', 'round');
+                removeIcon.setAttribute('stroke-linejoin', 'round');
+                removeIcon.setAttribute('aria-hidden', 'true');
+
+                const firstLine = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+                firstLine.setAttribute('d', 'm18 6-12 12');
+                const secondLine = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+                secondLine.setAttribute('d', 'm6 6 12 12');
+                removeIcon.append(firstLine, secondLine);
+                removeButton.append(removeIcon);
+                cardToMove.append(removeButton);
             }
 
             dropZones.forEach(updateDropHint);
@@ -270,18 +295,31 @@ document.addEventListener('DOMContentLoaded', () => {
             if (countLabel) countLabel.textContent = `${count} ${count === 1 ? 'historia' : 'historias'}`;
         }
 
-        function selectFeaturedArticle(articleId, articleTitle) {
+        function selectFeaturedArticle(articleId, articleTitle, articleImage) {
             const sourceCard = document.querySelector(`[data-article-library] [data-article-id="${articleId}"]`);
             const title = articleTitle || sourceCard?.dataset.title || 'Noticia seleccionada';
+            const imageUrl = articleImage ?? sourceCard?.dataset.image ?? '';
 
             featuredTarget.dataset.articleId = articleId;
+            if (imageUrl) {
+                featuredImage.src = imageUrl;
+                featuredImage.hidden = false;
+                featuredImagePlaceholder.hidden = true;
+            } else {
+                featuredImage.removeAttribute('src');
+                featuredImage.hidden = true;
+                featuredImagePlaceholder.hidden = false;
+            }
+
             const state = document.createElement('span');
             state.className = 'featured-current-state';
             state.textContent = 'PRINCIPAL ACTUAL';
             const heading = document.createElement('strong');
             heading.textContent = title;
             const label = document.createElement('span');
-            label.textContent = 'No aparece en ninguna otra sección de la portada.';
+            label.textContent = imageUrl
+                ? 'No aparece en ninguna otra sección de la portada.'
+                : 'Añade una imagen de portada para completar esta noticia principal.';
             featuredCopy.replaceChildren(state, heading, label);
 
             document.querySelectorAll('[data-feature-for]').forEach((control) => {
@@ -301,16 +339,11 @@ document.addEventListener('DOMContentLoaded', () => {
             });
         }
 
-        function setFeaturedFromButton(event) {
-            const button = event.currentTarget;
+        function setFeaturedFromButton(button) {
             const card = button.closest('[data-article-card]');
 
-            selectFeaturedArticle(button.dataset.featureFor, card?.dataset.title);
+            selectFeaturedArticle(button.dataset.featureFor, card?.dataset.title, card?.dataset.image);
         }
-
-        document.querySelectorAll('[data-feature-for]').forEach((button) => {
-            button.addEventListener('click', setFeaturedFromButton);
-        });
 
         organizationSave.addEventListener('click', async () => {
             const sections = dropZones.map((zone) => ({

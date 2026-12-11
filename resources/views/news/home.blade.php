@@ -46,14 +46,14 @@
                             @endif
                         </a>
                         <div>
-                            <div class="story-kicker"><span>{{ str_pad((string) ($index + 1), 2, '0', STR_PAD_LEFT) }}</span>
+                            <span class="aside-author">Por {{ $asideArticle->author_name ?: ($asideArticle->author?->name ?? 'Redacción Click 21') }}</span>
+                            <h2><a href="{{ route('news.article', $asideArticle->slug) }}">{{ $asideArticle->title }}</a></h2>
+                            <div class="story-kicker aside-meta"><span>{{ str_pad((string) ($index + 1), 2, '0', STR_PAD_LEFT) }}</span>
                                 @if($asideArticle->category)
                                     <a href="{{ route('category.show', $asideArticle->category->slug) }}">{{ $asideArticle->category->name }}</a>
                                 @endif
+                                <time datetime="{{ $asideArticle->published_at?->toAtomString() }}">{{ $asideArticle->published_at?->translatedFormat('d M Y') }}</time>
                             </div>
-                            <h2><a href="{{ route('news.article', $asideArticle->slug) }}">{{ $asideArticle->title }}</a></h2>
-                            <time datetime="{{ $asideArticle->published_at?->toAtomString() }}">{{ $asideArticle->published_at?->translatedFormat('d M Y') }}</time>
-                            <span class="aside-author">Por {{ $asideArticle->author_name ?: ($asideArticle->author?->name ?? 'Redacción Click 21') }}</span>
                         </div>
                     </article>
                 @endforeach
