@@ -22,10 +22,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (!entry.isIntersecting) return;
 
                 animate(entry.target, {
-                    opacity: [0, 1],
-                    transform: ['translateY(18px)', 'translateY(0px)'],
+                    transform: ['translateY(10px)', 'translateY(0px)'],
                 }, {
-                    duration: 0.55,
+                    duration: 0.45,
                     ease: 'ease-out',
                 });
                 observer.unobserve(entry.target);

@@ -3,6 +3,8 @@
 namespace App\Providers;
 
 use App\Models\Category;
+use App\Models\User;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 
@@ -21,6 +23,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        Gate::define('manage-editorial', fn (User $user): bool => $user->hasAnyRole(['admin', 'editor']));
+        Gate::define('manage-users', fn (User $user): bool => $user->hasRole('admin'));
+
         View::composer('news.layout', function ($view): void {
             $socials = collect(config('socials', []))
                 ->filter(fn ($url) => is_string($url)

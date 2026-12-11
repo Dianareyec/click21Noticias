@@ -26,6 +26,8 @@
                 @error('slug')<span class="field-error">{{ $message }}</span>@enderror
                 <label for="excerpt">Bajada <span class="field-optional">— Un resumen para invitar a leer</span></label>
                 <textarea id="excerpt" name="excerpt" rows="3" maxlength="500" placeholder="En una o dos frases, ¿qué descubrirá quien lea esta historia?">{{ old('excerpt', $article->excerpt) }}</textarea>
+                <label for="author_name">Autor/a de la nota <span class="field-optional">— Nombre que aparecerá publicado</span></label>
+                <input id="author_name" name="author_name" maxlength="120" value="{{ old('author_name', $article->author_name ?: auth()->user()->name) }}" placeholder="Nombre de quien escribió la noticia">
                 <label for="body">Contenido de la noticia <span class="required-mark">*</span></label>
                 <textarea id="body" name="body" rows="14" data-media-upload="{{ route('admin.media.store') }}" required>{{ old('body', $article->body) }}</textarea>
                 @error('body')<span class="field-error">{{ $message }}</span>@enderror
@@ -56,15 +58,20 @@
         <aside class="editor-sidebar">
             <section class="admin-panel editor-panel publish-panel">
                 <span class="eyebrow">PUBLICACIÓN</span>
-                <label for="status">Estado</label>
-                <select id="status" name="status">
-                    <option value="draft" @selected(old('status', $article->status) === 'draft')>Guardar como borrador</option>
-                    <option value="published" @selected(old('status', $article->status) === 'published')>Publicar noticia</option>
-                </select>
-                <label for="published_at">Fecha de publicación</label>
-                <input id="published_at" name="published_at" type="datetime-local" value="{{ old('published_at', $article->published_at?->format('Y-m-d\TH:i')) }}">
-                <span class="field-hint">Déjala vacía para usar la fecha actual.</span>
-                <label class="checkbox-label feature-check"><input type="checkbox" name="is_featured" value="1" @checked(old('is_featured', $article->is_featured))><span><strong>Hacer noticia principal</strong><small>Destacarla en lo más alto de la portada.</small></span></label>
+                @if($canManageEditorial)
+                    <label for="status">Estado</label>
+                    <select id="status" name="status">
+                        <option value="draft" @selected(old('status', $article->status) === 'draft')>Guardar como borrador</option>
+                        <option value="published" @selected(old('status', $article->status) === 'published')>Publicar noticia</option>
+                    </select>
+                    <label for="published_at">Fecha de publicación</label>
+                    <input id="published_at" name="published_at" type="datetime-local" value="{{ old('published_at', $article->published_at?->format('Y-m-d\TH:i')) }}">
+                    <span class="field-hint">Déjala vacía para usar la fecha actual.</span>
+                    <label class="checkbox-label feature-check"><input type="checkbox" name="is_featured" value="1" @checked(old('is_featured', $article->is_featured))><span><strong>Hacer noticia principal</strong><small>Destacarla en lo más alto de la portada.</small></span></label>
+                @else
+                    <input type="hidden" name="status" value="draft">
+                    <p class="field-hint">Tus notas se guardan como borrador. Una persona editora revisará y publicará el contenido.</p>
+                @endif
                 <button class="button button-red button-full" type="submit">{{ $article->exists ? 'Guardar cambios' : 'Guardar noticia' }} @include('components.icon', ['name' => 'arrow-right', 'size' => 15])</button>
                 <a class="button button-quiet button-full" href="{{ route('admin.dashboard') }}">Cancelar</a>
             </section>
@@ -77,16 +84,18 @@
                         <option value="{{ $category->id }}" @selected((string) old('category_id', $article->category_id) === (string) $category->id)>{{ $category->name }} — /{{ $category->slug }}</option>
                     @endforeach
                 </select>
-                <details class="inline-category">
-                    <summary>@include('components.icon', ['name' => 'plus', 'size' => 14]) Crear sección o página</summary>
-                    <label for="new_category_name">Nombre de la nueva sección</label>
-                    <input id="new_category_name" name="new_category_name" maxlength="80" value="{{ old('new_category_name') }}" placeholder="Ej. Seguridad" data-category-name>
-                    <label for="new_category_slug">Dirección de la página</label>
-                    <div class="slug-input-wrap"><span>/</span><input id="new_category_slug" name="new_category_slug" maxlength="100" value="{{ old('new_category_slug') }}" placeholder="seguridad" data-category-slug></div>
-                    <span class="field-hint">La página se publicará en /tu-seccion.</span>
-                    @error('new_category_name')<span class="field-error">{{ $message }}</span>@enderror
-                    @error('new_category_slug')<span class="field-error">{{ $message }}</span>@enderror
-                </details>
+                @if($canManageEditorial)
+                    <details class="inline-category">
+                        <summary>@include('components.icon', ['name' => 'plus', 'size' => 14]) Crear sección o página</summary>
+                        <label for="new_category_name">Nombre de la nueva sección</label>
+                        <input id="new_category_name" name="new_category_name" maxlength="80" value="{{ old('new_category_name') }}" placeholder="Ej. Seguridad" data-category-name>
+                        <label for="new_category_slug">Dirección de la página</label>
+                        <div class="slug-input-wrap"><span>/</span><input id="new_category_slug" name="new_category_slug" maxlength="100" value="{{ old('new_category_slug') }}" placeholder="seguridad" data-category-slug></div>
+                        <span class="field-hint">La página se publicará en /tu-seccion.</span>
+                        @error('new_category_name')<span class="field-error">{{ $message }}</span>@enderror
+                        @error('new_category_slug')<span class="field-error">{{ $message }}</span>@enderror
+                    </details>
+                @endif
             </section>
         </aside>
     </form>

@@ -12,6 +12,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -22,15 +23,26 @@ class AdminController extends Controller
 {
     public function dashboard(): View
     {
-        $articles = Article::query()
-            ->with('category')
-            ->latest('updated_at')
-            ->paginate(8);
+        $articleQuery = Article::query()
+            ->with(['category', 'author'])
+            ->latest('updated_at');
+
+        if (auth()->user()->hasRole('author')) {
+            $articleQuery->where('user_id', auth()->id());
+        }
+
+        $articles = $articleQuery->paginate(8);
 
         $counts = [
-            'articles' => Article::count(),
-            'published' => Article::published()->count(),
-            'drafts' => Article::where('status', 'draft')->count(),
+            'articles' => auth()->user()->hasRole('author')
+                ? Article::where('user_id', auth()->id())->count()
+                : Article::count(),
+            'published' => auth()->user()->hasRole('author')
+                ? Article::where('user_id', auth()->id())->published()->count()
+                : Article::published()->count(),
+            'drafts' => auth()->user()->hasRole('author')
+                ? Article::where('user_id', auth()->id())->where('status', 'draft')->count()
+                : Article::where('status', 'draft')->count(),
             'categories' => Category::count(),
             'subscribers' => NewsletterSubscriber::count(),
         ];
@@ -40,11 +52,14 @@ class AdminController extends Controller
 
     public function createArticle(): View
     {
+        Gate::authorize('create', Article::class);
+
         return $this->articleForm(new Article(['status' => 'draft']));
     }
 
     public function editArticle(Article $article): View
     {
+        Gate::authorize('update', $article);
         $article->load('tags');
 
         return $this->articleForm($article);
@@ -54,17 +69,22 @@ class AdminController extends Controller
     {
         $categories = Category::query()->orderBy('name')->get();
         $tagNames = $article->exists ? $article->tags->pluck('name')->implode(', ') : '';
+        $canManageEditorial = auth()->user()->can('manage-editorial');
 
-        return view('admin.articles.form', compact('article', 'categories', 'tagNames'));
+        return view('admin.articles.form', compact('article', 'categories', 'tagNames', 'canManageEditorial'));
     }
 
     public function storeArticle(Request $request): RedirectResponse
     {
+        Gate::authorize('create', Article::class);
+
         return $this->saveArticle($request, new Article);
     }
 
     public function updateArticle(Request $request, Article $article): RedirectResponse
     {
+        Gate::authorize('update', $article);
+
         return $this->saveArticle($request, $article);
     }
 
@@ -80,6 +100,7 @@ class AdminController extends Controller
                 Rule::unique('articles', 'slug')->ignore($article->id),
             ],
             'excerpt' => ['nullable', 'string', 'max:500'],
+            'author_name' => ['nullable', 'string', 'max:120'],
             'body' => ['required', 'string'],
             'category_id' => ['nullable', 'integer', 'exists:categories,id'],
             'new_category_name' => ['nullable', 'string', 'max:80', 'required_with:new_category_slug'],
@@ -102,10 +123,15 @@ class AdminController extends Controller
             'is_featured' => ['nullable', 'boolean'],
         ]);
 
+        if (! $request->user()->can('manage-editorial') && ! empty($validated['new_category_name'])) {
+            abort(403);
+        }
+
         DB::transaction(function () use ($request, $article, $validated): void {
             $previousSlug = $article->slug;
             $wasExisting = $article->exists;
             $categoryId = $validated['category_id'] ?? null;
+            $status = $request->user()->hasRole('author') ? 'draft' : $validated['status'];
 
             if (! empty($validated['new_category_name'])) {
                 $category = Category::create([
@@ -116,7 +142,7 @@ class AdminController extends Controller
                 $categoryId = $category->id;
             }
 
-            $isFeatured = ($validated['status'] === 'published')
+            $isFeatured = ($status === 'published')
                 && $request->boolean('is_featured');
 
             if ($isFeatured) {
@@ -128,6 +154,7 @@ class AdminController extends Controller
 
             $article->fill([
                 'user_id' => $article->user_id ?? $request->user()->id,
+                'author_name' => ($validated['author_name'] ?? null) ?: $article->author_name ?: $request->user()->name,
                 'category_id' => $categoryId,
                 'title' => $validated['title'],
                 'slug' => $validated['slug'],
@@ -136,11 +163,13 @@ class AdminController extends Controller
                 'image_alt' => $validated['image_alt'] ?? null,
                 'seo_title' => $validated['seo_title'] ?? null,
                 'seo_description' => $validated['seo_description'] ?? null,
-                'status' => $validated['status'],
+                'status' => $status,
                 'is_featured' => $isFeatured,
-                'published_at' => $validated['published_at']
-                    ?? $article->published_at
-                    ?? ($validated['status'] === 'published' ? now() : null),
+                'published_at' => $request->user()->hasRole('author')
+                    ? null
+                    : ($validated['published_at']
+                        ?? $article->published_at
+                        ?? ($status === 'published' ? now() : null)),
             ]);
 
             if ($request->hasFile('image')) {
@@ -170,6 +199,7 @@ class AdminController extends Controller
 
     public function destroyArticle(Article $article): RedirectResponse
     {
+        Gate::authorize('delete', $article);
         $article->delete();
 
         return back()->with('success', 'La noticia se eliminó correctamente.');
@@ -177,6 +207,8 @@ class AdminController extends Controller
 
     public function uploadMedia(Request $request): JsonResponse
     {
+        Gate::authorize('create', Article::class);
+
         $validated = $request->validate([
             'file' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
         ]);
@@ -184,6 +216,23 @@ class AdminController extends Controller
         $path = $validated['file']->store('articles/content', 'public');
 
         return response()->json(['location' => Storage::disk('public')->url($path)]);
+    }
+
+    public function updateArticleStatus(Request $request, Article $article): RedirectResponse
+    {
+        Gate::authorize('changeStatus', $article);
+
+        $validated = $request->validate([
+            'status' => ['required', Rule::in(['draft', 'published'])],
+        ]);
+
+        $article->update([
+            'status' => $validated['status'],
+            'published_at' => $validated['status'] === 'published' ? ($article->published_at ?? now()) : null,
+            'is_featured' => $validated['status'] === 'published' && $article->is_featured,
+        ]);
+
+        return back()->with('success', 'El estatus de la noticia se actualizó correctamente.');
     }
 
     private function resolveTags(string $input): array

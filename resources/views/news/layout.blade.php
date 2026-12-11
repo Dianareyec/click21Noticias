@@ -31,7 +31,7 @@
                 'description' => $article->seo_description ?: $article->excerpt,
                 'image' => $article->featured_image_url,
                 'datePublished' => $article->published_at?->toAtomString(),
-                'author' => ['@type' => 'Person', 'name' => $article->author?->name ?? 'Redacción Click 21'],
+                'author' => ['@type' => 'Person', 'name' => $article->author_name ?: ($article->author?->name ?? 'Redacción Click 21')],
                 'publisher' => ['@type' => 'Organization', 'name' => 'Click 21 Noticias'],
             ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) !!}
         </script>

@@ -27,10 +27,15 @@
     </header>
     <div class="admin-shell">
         <aside class="admin-sidebar" aria-label="Navegación editorial">
-            <span class="sidebar-label">REDACCIÓN</span>
-            <a class="sidebar-link {{ request()->routeIs('admin.dashboard') ? 'is-current' : '' }}" href="{{ route('admin.dashboard') }}"><span aria-hidden="true">▤</span> Noticias <span class="sidebar-count">{{ \App\Models\Article::count() }}</span></a>
-            <a class="sidebar-link {{ request()->routeIs('admin.organize') ? 'is-current' : '' }}" href="{{ route('admin.organize') }}"><span aria-hidden="true">@include('components.icon', ['name' => 'grip', 'size' => 16])</span> Portada y secciones</a>
-            <a class="sidebar-link {{ request()->routeIs('admin.newsletter.*') ? 'is-current' : '' }}" href="{{ route('admin.newsletter.index') }}"><span aria-hidden="true">@include('components.icon', ['name' => 'send', 'size' => 15])</span> Boletín <span class="sidebar-count">{{ \App\Models\NewsletterSubscriber::count() }}</span></a>
+            <span class="sidebar-label">REDACCIÓN · {{ mb_strtoupper(auth()->user()->roleLabel()) }}</span>
+            <a class="sidebar-link {{ request()->routeIs('admin.dashboard') ? 'is-current' : '' }}" href="{{ route('admin.dashboard') }}"><span aria-hidden="true">▤</span> Noticias <span class="sidebar-count">{{ auth()->user()->hasRole('author') ? auth()->user()->articles()->count() : \App\Models\Article::count() }}</span></a>
+            @can('manage-editorial')
+                <a class="sidebar-link {{ request()->routeIs('admin.organize') ? 'is-current' : '' }}" href="{{ route('admin.organize') }}"><span aria-hidden="true">@include('components.icon', ['name' => 'grip', 'size' => 16])</span> Portada y secciones</a>
+                <a class="sidebar-link {{ request()->routeIs('admin.newsletter.*') ? 'is-current' : '' }}" href="{{ route('admin.newsletter.index') }}"><span aria-hidden="true">@include('components.icon', ['name' => 'send', 'size' => 15])</span> Boletín <span class="sidebar-count">{{ \App\Models\NewsletterSubscriber::count() }}</span></a>
+            @endcan
+            @can('manage-users')
+                <a class="sidebar-link {{ request()->routeIs('admin.users.*') ? 'is-current' : '' }}" href="{{ route('admin.users.index') }}"><span aria-hidden="true">@include('components.icon', ['name' => 'users', 'size' => 16])</span> Perfiles</a>
+            @endcan
             <div class="sidebar-note"><strong>Tu espacio de noticias.</strong><p>Escribe, organiza y comparte las historias que hacen comunidad.</p></div>
             <span class="sidebar-bottom">CLICK 21 NOTICIAS · {{ now()->year }}</span>
         </aside>

@@ -23,6 +23,7 @@ class DatabaseSeeder extends Seeder
             [
                 'name' => env('ADMIN_NAME', 'Administración Click 21'),
                 'password' => Hash::make($password),
+                'role' => 'admin',
             ],
         );
     }

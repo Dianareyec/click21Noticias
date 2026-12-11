@@ -12,6 +12,7 @@ class Article extends Model
 {
     protected $fillable = [
         'user_id',
+        'author_name',
         'category_id',
         'title',
         'slug',

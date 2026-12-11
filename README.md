@@ -32,19 +32,20 @@ php artisan serve
 
 En Windows PowerShell, usa `Copy-Item .env.example .env` solo cuando todavía no tengas un `.env`; conserva las variables de entorno que ya configuraste.
 
-Abre `http://127.0.0.1:8000`. El comando `php artisan click21:admin` crea el acceso editorial de forma interactiva y solicita una contraseña de al menos 12 caracteres. El panel está en `/admin`.
+Abre `http://127.0.0.1:8000`. El comando `php artisan click21:admin` crea o actualiza el perfil de administrador de forma interactiva y solicita una contraseña de al menos 12 caracteres. El panel está en `/admin`.
 
 Para el desarrollo local en Laragon se utilizan los valores MySQL de `.env.example`. En otros entornos, ajusta las credenciales de `.env` a las de tu servidor.
 
 ## Cómo funciona el panel
 
 - **Noticias:** el editor reúne título, slug editable, contenido enriquecido, imagen de portada, texto alternativo, categoría, etiquetas, SEO y publicación en un solo formulario. Las categorías y etiquetas escritas ahí se crean al guardar.
+- **Perfiles:** el administrador crea perfiles con permisos de administrador, editor, autor (solo sus borradores) o gestor de estatus (solo publicar y retirar noticias). Las notas incluyen un campo de autor para la firma pública.
 - **Portada y secciones:** arrastra noticias publicadas entre los bloques de inicio o asígnalas con el selector accesible, marca la historia principal y guarda la distribución. Los bloques se pueden crear, renombrar, activar, pausar o eliminar.
 - **Páginas temáticas:** cada categoría tiene su propia URL editable, por ejemplo `/seguridad`. Puedes cambiar el slug en el administrador de secciones; las URL anteriores redirigen automáticamente. Las noticias se consultan en `/noticias/mi-historia`.
 - **Multimedia:** las imágenes de portada y las imágenes insertadas desde TinyMCE se validan y almacenan en el disco público de Laravel.
 - **Boletín:** el pie de página permite suscribirse con consentimiento. Consulta y elimina direcciones desde `/admin/newsletter`; conectar un proveedor de correo permite enviar futuras ediciones.
 - **Redes sociales:** configura tus perfiles oficiales con `SOCIAL_INSTAGRAM`, `SOCIAL_FACEBOOK`, `SOCIAL_YOUTUBE` y `SOCIAL_TIKTOK` en `.env`. Se muestran únicamente enlaces HTTPS válidos. Cada noticia incluye controles SVG para compartir en Facebook, X y WhatsApp.
-- **Animaciones:** Motion Mini añade transiciones de entrada livianas al contenido al desplazarse y respeta la preferencia del dispositivo por reducir el movimiento.
+- **Accesibilidad:** el texto de navegación, formularios y controles tiene tamaños mínimos más legibles, y las entradas de contenido usan un desplazamiento breve sin parpadeo. Se respeta la preferencia del dispositivo por reducir el movimiento.
 
 ## Verificación
 

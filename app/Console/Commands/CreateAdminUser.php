@@ -34,7 +34,7 @@ class CreateAdminUser extends Command
 
         User::updateOrCreate(
             ['email' => $email],
-            ['name' => $name, 'password' => Hash::make($password)],
+            ['name' => $name, 'password' => Hash::make($password), 'role' => 'admin'],
         );
 
         $this->components->info("Acceso editorial listo para {$email}.");

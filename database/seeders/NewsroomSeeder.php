@@ -81,6 +81,7 @@ class NewsroomSeeder extends Seeder
                 ['slug' => $data['slug']],
                 [
                     'title' => $data['title'],
+                    'author_name' => 'Redacción Click 21',
                     'category_id' => $categories[$data['category']]->id,
                     'excerpt' => $data['excerpt'],
                     'body' => $data['body'],

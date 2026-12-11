@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\NewsletterSubscriberController;
+use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\AdminController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\NewsletterController;
@@ -29,17 +30,30 @@ Route::middleware('auth')->prefix('admin')->name('admin.')->group(function () {
     Route::get('/articulos/{article}/editar', [AdminController::class, 'editArticle'])->name('articles.edit');
     Route::put('/articulos/{article}', [AdminController::class, 'updateArticle'])->name('articles.update');
     Route::delete('/articulos/{article}', [AdminController::class, 'destroyArticle'])->name('articles.destroy');
+    Route::patch('/articulos/{article}/estatus', [AdminController::class, 'updateArticleStatus'])
+        ->name('articles.status');
     Route::post('/media', [AdminController::class, 'uploadMedia'])->name('media.store');
-    Route::get('/organizar', [AdminController::class, 'organize'])->name('organize');
-    Route::get('/newsletter', [NewsletterSubscriberController::class, 'index'])->name('newsletter.index');
-    Route::delete('/newsletter/{subscriber}', [NewsletterSubscriberController::class, 'destroy'])
-        ->name('newsletter.destroy');
-    Route::post('/organizar', [AdminController::class, 'saveOrganization'])->name('organize.save');
-    Route::post('/secciones', [AdminController::class, 'storeSection'])->name('sections.store');
-    Route::put('/secciones/{section}', [AdminController::class, 'updateSection'])->name('sections.update');
-    Route::delete('/secciones/{section}', [AdminController::class, 'destroySection'])->name('sections.destroy');
-    Route::put('/categorias/{category}', [AdminController::class, 'updateCategory'])->name('categories.update');
-    Route::delete('/categorias/{category}', [AdminController::class, 'destroyCategory'])->name('categories.destroy');
+
+    Route::middleware('can:manage-editorial')->group(function () {
+        Route::get('/organizar', [AdminController::class, 'organize'])->name('organize');
+        Route::get('/newsletter', [NewsletterSubscriberController::class, 'index'])->name('newsletter.index');
+        Route::delete('/newsletter/{subscriber}', [NewsletterSubscriberController::class, 'destroy'])
+            ->name('newsletter.destroy');
+        Route::post('/organizar', [AdminController::class, 'saveOrganization'])->name('organize.save');
+        Route::post('/secciones', [AdminController::class, 'storeSection'])->name('sections.store');
+        Route::put('/secciones/{section}', [AdminController::class, 'updateSection'])->name('sections.update');
+        Route::delete('/secciones/{section}', [AdminController::class, 'destroySection'])->name('sections.destroy');
+        Route::put('/categorias/{category}', [AdminController::class, 'updateCategory'])->name('categories.update');
+        Route::delete('/categorias/{category}', [AdminController::class, 'destroyCategory'])->name('categories.destroy');
+    });
+
+    Route::middleware('can:manage-users')->group(function () {
+        Route::get('/usuarios', [UserController::class, 'index'])->name('users.index');
+        Route::get('/usuarios/crear', [UserController::class, 'create'])->name('users.create');
+        Route::post('/usuarios', [UserController::class, 'store'])->name('users.store');
+        Route::get('/usuarios/{user}/editar', [UserController::class, 'edit'])->name('users.edit');
+        Route::put('/usuarios/{user}', [UserController::class, 'update'])->name('users.update');
+    });
 });
 
 Route::get('/{slug}', [PublicNewsController::class, 'category'])

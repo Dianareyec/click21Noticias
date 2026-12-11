@@ -23,8 +23,8 @@
             <h1>{{ $article->title }}</h1>
             @if($article->excerpt)<p class="article-deck">{{ $article->excerpt }}</p>@endif
             <div class="article-byline">
-                <span class="author-avatar" aria-hidden="true">{{ mb_substr($article->author?->name ?? 'C21', 0, 1) }}</span>
-                <span>Por <strong>{{ $article->author?->name ?? 'Redacción Click 21' }}</strong></span>
+                <span class="author-avatar" aria-hidden="true">{{ mb_substr($article->author_name ?: ($article->author?->name ?? 'C21'), 0, 1) }}</span>
+                <span>Por <strong>{{ $article->author_name ?: ($article->author?->name ?? 'Redacción Click 21') }}</strong></span>
                 <span aria-hidden="true">·</span><span>{{ $article->published_at?->diffForHumans() }}</span>
             </div>
         </header>

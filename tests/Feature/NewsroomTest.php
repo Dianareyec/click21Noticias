@@ -82,6 +82,7 @@ class NewsroomTest extends TestCase
             'title' => 'Una historia de nuestra ciudad',
             'slug' => 'una-historia-de-nuestra-ciudad',
             'excerpt' => 'Historias locales contadas desde cerca.',
+            'author_name' => 'Luz Martínez',
             'body' => '<p>Una historia <script>alert(1)</script><a href="javascript:alert(1)" onclick="alert(1)">segura</a>.</p>',
             'category_id' => $category->id,
             'tags' => 'comunidad, cultura',
@@ -104,7 +105,88 @@ class NewsroomTest extends TestCase
 
         $this->get('/noticias/'.$article->slug)
             ->assertOk()
+            ->assertSeeText('Por Luz Martínez')
             ->assertSeeText('Una historia segura');
+    }
+
+    public function test_authors_can_only_save_their_own_stories_as_drafts(): void
+    {
+        $author = User::factory()->create(['role' => 'author']);
+
+        $this->actingAs($author)->post(route('admin.articles.store'), [
+            'title' => 'Historia en revisión',
+            'slug' => 'historia-en-revision',
+            'author_name' => 'Ana Torres',
+            'body' => '<p>Texto enviado a edición.</p>',
+            'status' => 'published',
+            'is_featured' => '1',
+        ])->assertRedirect(route('admin.dashboard'));
+
+        $article = Article::where('slug', 'historia-en-revision')->firstOrFail();
+        $this->assertSame($author->id, $article->user_id);
+        $this->assertSame('Ana Torres', $article->author_name);
+        $this->assertSame('draft', $article->status);
+        $this->assertFalse($article->is_featured);
+        $this->assertNull($article->published_at);
+
+        $this->actingAs($author)
+            ->get(route('admin.articles.edit', $article))
+            ->assertOk()
+            ->assertSeeText('Tus notas se guardan como borrador');
+
+        $otherArticle = $this->publishedArticle();
+        $this->actingAs($author)
+            ->get(route('admin.articles.edit', $otherArticle))
+            ->assertForbidden();
+    }
+
+    public function test_status_managers_can_only_change_publication_status(): void
+    {
+        $manager = User::factory()->create(['role' => 'status_manager']);
+        $article = $this->publishedArticle();
+
+        $this->actingAs($manager)
+            ->patch(route('admin.articles.status', $article), ['status' => 'draft'])
+            ->assertRedirect();
+        $this->assertSame('draft', $article->fresh()->status);
+        $this->assertNull($article->fresh()->published_at);
+
+        $this->get(route('admin.articles.edit', $article))->assertForbidden();
+        $this->get(route('admin.organize'))->assertForbidden();
+        $this->put(route('admin.articles.update', $article), [
+            'title' => 'No autorizado',
+        ])->assertForbidden();
+    }
+
+    public function test_administrators_can_create_team_profiles_and_keep_an_admin_account(): void
+    {
+        $administrator = User::factory()->create(['role' => 'admin']);
+
+        $this->actingAs($administrator)
+            ->post(route('admin.users.store'), [
+                'name' => 'Ana Escritora',
+                'email' => 'ana@click21.test',
+                'role' => 'author',
+                'password' => 'una-clave-segura-123',
+                'password_confirmation' => 'una-clave-segura-123',
+            ])
+            ->assertRedirect(route('admin.users.index'));
+
+        $this->assertDatabaseHas('users', [
+            'email' => 'ana@click21.test',
+            'role' => 'author',
+        ]);
+
+        $editor = User::factory()->create(['role' => 'editor']);
+        $this->actingAs($editor)->get(route('admin.users.index'))->assertForbidden();
+
+        $this->actingAs($administrator)->put(route('admin.users.update', $administrator), [
+            'name' => $administrator->name,
+            'email' => $administrator->email,
+            'role' => 'author',
+        ])->assertSessionHasErrors('role');
+
+        $this->assertSame('admin', $administrator->fresh()->role);
     }
 
     public function test_editor_can_assign_a_published_story_to_a_homepage_section(): void
