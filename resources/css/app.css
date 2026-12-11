@@ -302,9 +302,6 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .empty-admin .button { margin-top: 8px; }
 .pagination-wrap { padding: 13px 15px; }
 .pagination-wrap p { color: var(--red); font-size: 13px; }
-.flash-message { margin-bottom: 18px; border: 1px solid #b9dcae; padding: 12px 15px; background: var(--success-soft); color: var(--success); font-size: 13px; }
-.flash-error { border-color: #efb9a2; background: #fff0e8; color: #9e3700; }
-.flash-error ul { margin: 6px 0 0; padding-left: 18px; }
 .role-badge { display: inline-block; border-radius: 999px; padding: 5px 10px; background: var(--orange-soft); color: #68351f; font-size: 13px; font-weight: 600; }
 .user-table { table-layout: fixed; }
 .role-descriptions { display: grid; gap: 8px; margin: 15px 0 20px; padding-left: 20px; color: var(--muted); line-height: 1.6; }
@@ -331,6 +328,13 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .editor-form input:not([type=checkbox]):not([type=file]), .editor-form textarea, .editor-form select { width: 100%; min-height: 40px; border: 1px solid var(--line); border-radius: 0; padding: 9px 11px; outline: none; background: var(--white); color: var(--ink); font-size: 13px; }
 .editor-form textarea { min-height: 72px; resize: vertical; line-height: 1.6; }
 .editor-form input:focus, .editor-form textarea:focus, .editor-form select:focus { border-color: var(--red); box-shadow: 0 0 0 2px rgba(194,71,8,.12); }
+.password-field { position: relative; display: flex; align-items: center; }
+.editor-form .password-field input { padding-right: 42px; }
+.password-toggle { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); width: 34px; height: 34px; display: inline-flex; align-items: center; justify-content: center; border: 0; padding: 0; background: transparent; color: var(--muted); cursor: pointer; }
+.password-toggle:hover, .password-toggle:focus-visible { color: var(--red); outline: none; }
+.password-toggle:focus-visible { box-shadow: 0 0 0 2px rgba(194,71,8,.22); }
+.password-toggle span { display: inline-flex; align-items: center; justify-content: center; }
+.password-toggle span[hidden] { display: none; }
 .editor-form input[type=file] { width: 100%; border: 1px dashed #e2b9a2; padding: 12px; background: #fff5ef; font-size: 13px; }
 .editor-form input::placeholder, .editor-form textarea::placeholder { color: #927969; }
 .required-mark { color: var(--red); }
@@ -366,6 +370,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .organize-toolbar > div { display: flex; align-items: center; gap: 9px; color: var(--muted); font-size: 13px; }
 .drag-symbol { display: inline-flex; color: var(--red); font-size: 17px; cursor: grab; }
 .organize-status { min-height: 0; color: var(--success); font-size: 13px; }
+.organize-status.is-error { color: var(--red-dark); }
 .organize-status:not(:empty) { min-height: 30px; }
 .organize-layout { display: grid; grid-template-columns: minmax(0, 1fr) 300px; align-items: start; gap: 16px; }
 .sections-column { display: grid; gap: 15px; }
@@ -517,6 +522,8 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
     .organize-toolbar { align-items: stretch; flex-direction: column; }
     .organize-toolbar > div { line-height: 1.5; }
     .organize-layout { grid-template-columns: 1fr; }
+    .newsletter-layout { grid-template-columns: 1fr; }
+    .newsletter-sidebar { position: static; }
     .article-library { position: static; grid-row: 1; }
     .library-list { max-height: 280px; }
     .featured-chooser { grid-template-columns: 1fr; gap: 13px; }
@@ -557,4 +564,32 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 }
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}
+.newsletter-layout { display: grid; grid-template-columns: minmax(0, 1fr) 360px; align-items: start; gap: 18px; }
+.newsletter-sidebar { position: sticky; top: 18px; padding: 21px; }
+.newsletter-sidebar .panel-heading { margin-bottom: 6px; padding: 0; border-bottom: 0; }
+.newsletter-sidebar-hint { margin: 0 0 14px; }
+.subscriber-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+.subscriber-item { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.subscriber-meta { min-width: 0; display: grid; gap: 2px; }
+.subscriber-meta strong { color: var(--ink); font-size: 13px; word-break: break-word; }
+.subscriber-meta span { color: var(--muted); font-size: 12px; }
+.newsletter-picker { margin-top: 16px; }
+.newsletter-picker-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.newsletter-picker-head label { margin: 0 0 6px !important; }
+.newsletter-picker-meta { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); font-size: 12px; }
+.newsletter-picker-meta .field-hint { margin: 0; }
+.newsletter-select-all { border: 0; padding: 0; background: transparent; color: var(--red); font-size: 12px; font-weight: 700; cursor: pointer; }
+.newsletter-select-all:hover { text-decoration: underline; }
+.newsletter-select-all:disabled { opacity: .45; cursor: default; text-decoration: none; }
+.newsletter-article-list { display: grid; gap: 6px; margin-top: 8px; padding: 10px; border: 1px solid var(--line); background: #fffaf7; max-height: 250px; overflow: auto; }
+.newsletter-article-item { padding: 7px 8px; border: 1px solid transparent; background: var(--white); font-size: 13px; color: var(--ink); }
+.newsletter-article-item:hover { border-color: #efc3aa; }
+.newsletter-article-item input { margin-top: 3px; flex: 0 0 auto; }
+.newsletter-article-item span { display: grid; gap: 2px; min-width: 0; }
+.newsletter-article-item strong { font-size: 13px; font-weight: 600; color: var(--ink); line-height: 1.35; }
+.newsletter-article-item small { color: var(--muted); font-size: 12px; }
+@media (max-width: 960px) {
+    .newsletter-layout { grid-template-columns: 1fr; }
+    .newsletter-sidebar { position: static; }
 }

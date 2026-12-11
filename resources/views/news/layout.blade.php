@@ -125,7 +125,7 @@
                         <span>Acepto recibir el boletín por correo.</span>
                     </label>
                     @if(session('newsletter_status'))
-                        <p class="newsletter-feedback" role="status">{{ session('newsletter_status') }}</p>
+                        <p class="newsletter-feedback" role="status" data-nice-alert="success" data-nice-alert-title="Boletín Click 21">{{ session('newsletter_status') }}</p>
                     @endif
                 </form>
             </section>

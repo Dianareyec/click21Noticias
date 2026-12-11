@@ -1,7 +1,23 @@
 import './bootstrap';
 import { animate } from 'motion/mini';
+import { NiceAlert } from '@josecienty/nice-alert';
+import '@josecienty/nice-alert/style.css';
+
+window.NiceAlert = NiceAlert;
 
 document.addEventListener('DOMContentLoaded', () => {
+    document.querySelectorAll('[data-nice-alert]').forEach((flash) => {
+        const icon = flash.dataset.niceAlert || 'info';
+        const text = flash.dataset.niceAlertText || flash.textContent?.trim();
+        if (!text) return;
+
+        NiceAlert.toast({
+            title: flash.dataset.niceAlertTitle || (icon === 'error' ? 'Revisa estos datos' : 'Aviso'),
+            text,
+            icon,
+            duration: icon === 'error' ? 4500 : 3500,
+        });
+    });
     const revealElements = document.querySelectorAll('[data-reveal]');
 
     if (
@@ -50,10 +66,39 @@ document.addEventListener('DOMContentLoaded', () => {
         if (imagePreviewUrl) URL.revokeObjectURL(imagePreviewUrl);
     });
 
-    document.querySelectorAll('form[data-confirm]').forEach((form) => {
-        form.addEventListener('submit', (event) => {
-            if (!window.confirm(form.dataset.confirm)) event.preventDefault();
-        });
+    document.addEventListener('submit', async (event) => {
+        const form = event.target;
+        if (!(form instanceof HTMLFormElement)) return;
+
+        const submitter = event.submitter instanceof HTMLElement ? event.submitter : null;
+        const message = submitter?.dataset.confirm || form.dataset.confirm;
+        if (!message) return;
+
+        if (form.dataset.confirmed === 'true') {
+            delete form.dataset.confirmed;
+            return;
+        }
+
+        event.preventDefault();
+
+        const result = await NiceAlert.confirm(
+            submitter?.dataset.confirmTitle || form.dataset.confirmTitle || '¿Confirmar acción?',
+            message,
+            {
+                icon: 'warning',
+                confirmButtonText: submitter?.dataset.confirmButton || form.dataset.confirmButton || 'Sí, continuar',
+                cancelButtonText: 'Cancelar',
+            },
+        );
+
+        if (result.isConfirmed) {
+            form.dataset.confirmed = 'true';
+            if (submitter && typeof form.requestSubmit === 'function') {
+                form.requestSubmit(submitter);
+            } else {
+                form.submit();
+            }
+        }
     });
 
     const editor = document.querySelector('#body[data-media-upload]');
@@ -346,10 +391,22 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (!response.ok) throw new Error(result.message || 'No se pudo guardar la portada.');
 
                 organizationStatus.textContent = result.message;
-                organizationStatus.classList.remove('flash-error');
+                organizationStatus.classList.remove('is-error');
+                NiceAlert.toast({
+                    title: 'Portada actualizada',
+                    text: result.message,
+                    icon: 'success',
+                    duration: 3200,
+                });
             } catch (error) {
                 organizationStatus.textContent = error.message;
-                organizationStatus.classList.add('flash-error');
+                organizationStatus.classList.add('is-error');
+                NiceAlert.toast({
+                    title: 'No se pudo guardar',
+                    text: error.message,
+                    icon: 'error',
+                    duration: 4200,
+                });
             } finally {
                 organizationSave.disabled = false;
             }
@@ -372,11 +429,168 @@ document.addEventListener('DOMContentLoaded', () => {
 
                 await navigator.clipboard.writeText(button.dataset.shareUrl);
                 feedback.textContent = 'Enlace copiado. ¡Gracias por compartir!';
+                NiceAlert.toast({
+                    title: 'Enlace copiado',
+                    text: '¡Gracias por compartir!',
+                    icon: 'success',
+                    duration: 2800,
+                });
             } catch (error) {
                 if (error.name !== 'AbortError') {
                     feedback.textContent = 'No se pudo compartir el enlace. Intenta de nuevo.';
+                    NiceAlert.toast({
+                        title: 'Error al compartir',
+                        text: 'No se pudo compartir el enlace. Intenta de nuevo.',
+                        icon: 'error',
+                        duration: 3200,
+                    });
                 }
             }
         });
     });
+
+    document.querySelectorAll('[data-password-toggle]').forEach((button) => {
+        const field = button.closest('.password-field');
+        const input = field?.querySelector('input');
+        const showIcon = button.querySelector('[data-password-icon="show"]');
+        const hideIcon = button.querySelector('[data-password-icon="hide"]');
+
+        if (!input) return;
+
+        button.addEventListener('click', () => {
+            const reveal = input.type === 'password';
+            input.type = reveal ? 'text' : 'password';
+            button.setAttribute('aria-pressed', String(reveal));
+            button.setAttribute('aria-label', reveal ? 'Ocultar contraseña' : 'Mostrar contraseña');
+            button.title = reveal ? 'Ocultar contraseña' : 'Mostrar contraseña';
+            if (showIcon) showIcon.hidden = reveal;
+            if (hideIcon) hideIcon.hidden = !reveal;
+        });
+    });
+
+    const newsletterPicker = document.querySelector('[data-newsletter-article-picker]');
+    if (newsletterPicker) {
+        const searchInput = newsletterPicker.querySelector('[data-newsletter-search-input]');
+        const listContainer = newsletterPicker.querySelector('[data-newsletter-article-list]');
+        const countLabel = newsletterPicker.querySelector('[data-newsletter-selected-count]');
+        const selectAllButton = newsletterPicker.querySelector('[data-newsletter-select-all]');
+        const endpoint = newsletterPicker.dataset.endpoint;
+        const selectedArticles = new Map();
+        let searchTimer = null;
+
+        const updateSelectAllState = () => {
+            if (!selectAllButton) return;
+            const checkboxes = [...listContainer.querySelectorAll('input[type="checkbox"]')];
+            selectAllButton.disabled = checkboxes.length === 0;
+            const allChecked = checkboxes.length > 0 && checkboxes.every((checkbox) => checkbox.checked);
+            selectAllButton.textContent = allChecked ? 'Quitar todas' : 'Seleccionar todas';
+        };
+
+        const syncSelectedFromDom = () => {
+            listContainer.querySelectorAll('.newsletter-article-item').forEach((item) => {
+                const checkbox = item.querySelector('input[type="checkbox"]');
+                if (!checkbox) return;
+                const id = String(checkbox.value);
+                if (checkbox.checked) {
+                    selectedArticles.set(id, {
+                        id: Number(id),
+                        title: item.querySelector('strong')?.textContent || '',
+                        meta: item.querySelector('small')?.textContent || '',
+                    });
+                } else {
+                    selectedArticles.delete(id);
+                }
+            });
+
+            if (countLabel) {
+                const count = selectedArticles.size;
+                countLabel.textContent = `${count} ${count === 1 ? 'seleccionada' : 'seleccionadas'}`;
+            }
+
+            updateSelectAllState();
+        };
+
+        selectAllButton?.addEventListener('click', () => {
+            const checkboxes = [...listContainer.querySelectorAll('input[type="checkbox"]')];
+            if (checkboxes.length === 0) return;
+
+            const shouldSelect = checkboxes.some((checkbox) => !checkbox.checked);
+            checkboxes.forEach((checkbox) => {
+                checkbox.checked = shouldSelect;
+            });
+            syncSelectedFromDom();
+        });
+
+        const createArticleRow = (article, checked) => {
+            const label = document.createElement('label');
+            label.className = 'checkbox-label newsletter-article-item';
+            label.dataset.articleId = String(article.id);
+
+            const checkbox = document.createElement('input');
+            checkbox.type = 'checkbox';
+            checkbox.name = 'article_ids[]';
+            checkbox.value = String(article.id);
+            checkbox.checked = checked;
+
+            const wrapper = document.createElement('span');
+            const title = document.createElement('strong');
+            title.textContent = article.title;
+            const meta = document.createElement('small');
+            meta.textContent = article.meta || `${article.category || 'General'}${article.published_at ? ` · ${article.published_at}` : ''}`;
+
+            wrapper.append(title, meta);
+            label.append(checkbox, wrapper);
+            return label;
+        };
+
+        listContainer.addEventListener('change', (event) => {
+            if (event.target.matches('input[type="checkbox"]')) {
+                syncSelectedFromDom();
+            }
+        });
+
+        syncSelectedFromDom();
+
+        searchInput?.addEventListener('input', () => {
+            window.clearTimeout(searchTimer);
+            searchTimer = window.setTimeout(async () => {
+                try {
+                    const url = new URL(endpoint, window.location.origin);
+                    url.searchParams.set('q', searchInput.value.trim());
+
+                    const response = await fetch(url.toString(), {
+                        headers: { Accept: 'application/json' },
+                    });
+                    if (!response.ok) return;
+
+                    const data = await response.json();
+                    const fetched = Array.isArray(data.articles) ? data.articles : [];
+                    const fetchedIds = new Set(fetched.map((item) => String(item.id)));
+                    const rows = [];
+
+                    selectedArticles.forEach((article, id) => {
+                        if (!fetchedIds.has(id)) {
+                            rows.push(createArticleRow(article, true));
+                        }
+                    });
+
+                    fetched.forEach((article) => {
+                        rows.push(createArticleRow(article, selectedArticles.has(String(article.id))));
+                    });
+
+                    if (rows.length === 0) {
+                        const empty = document.createElement('p');
+                        empty.className = 'field-hint';
+                        empty.textContent = 'No se encontraron noticias con ese título.';
+                        listContainer.replaceChildren(empty);
+                    } else {
+                        listContainer.replaceChildren(...rows);
+                    }
+                    updateSelectAllState();
+                } catch {
+                    // Ignore transient network errors during live search.
+                }
+            }, 220);
+        });
+    }
 });

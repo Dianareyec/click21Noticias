@@ -15,6 +15,7 @@
         "vite": "^7.0.7"
     },
     "dependencies": {
+        "@josecienty/nice-alert": "^1.0.3",
         "motion": "^15.0.2"
     }
 }

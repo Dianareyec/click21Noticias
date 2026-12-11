@@ -32,10 +32,22 @@
         </ul>
 
         <label for="password">Contraseña {{ $user->exists ? '(opcional para conservar la actual)' : '' }}</label>
-        <input id="password" name="password" type="password" autocomplete="new-password" {{ $user->exists ? '' : 'required' }}>
+        <div class="password-field">
+            <input id="password" name="password" type="password" autocomplete="new-password" {{ $user->exists ? '' : 'required' }}>
+            <button class="password-toggle" type="button" data-password-toggle aria-label="Mostrar contraseña" aria-pressed="false" title="Mostrar contraseña">
+                <span data-password-icon="show">@include('components.icon', ['name' => 'eye', 'size' => 17])</span>
+                <span data-password-icon="hide" hidden>@include('components.icon', ['name' => 'eye-off', 'size' => 17])</span>
+            </button>
+        </div>
         @error('password')<span class="field-error">{{ $message }}</span>@enderror
         <label for="password_confirmation">Confirmar contraseña</label>
-        <input id="password_confirmation" name="password_confirmation" type="password" autocomplete="new-password" {{ $user->exists ? '' : 'required' }}>
+        <div class="password-field">
+            <input id="password_confirmation" name="password_confirmation" type="password" autocomplete="new-password" {{ $user->exists ? '' : 'required' }}>
+            <button class="password-toggle" type="button" data-password-toggle aria-label="Mostrar contraseña" aria-pressed="false" title="Mostrar contraseña">
+                <span data-password-icon="show">@include('components.icon', ['name' => 'eye', 'size' => 17])</span>
+                <span data-password-icon="hide" hidden>@include('components.icon', ['name' => 'eye-off', 'size' => 17])</span>
+            </button>
+        </div>
         <span class="field-hint">Usa al menos 12 caracteres. Comparte las credenciales de forma privada.</span>
 
         <div class="user-form-actions">

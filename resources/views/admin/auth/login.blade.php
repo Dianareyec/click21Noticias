@@ -26,7 +26,13 @@
             <input id="email" name="email" type="email" autocomplete="username" value="{{ old('email') }}" required autofocus>
             @error('email')<span class="field-error">{{ $message }}</span>@enderror
             <label for="password">Contraseña</label>
-            <input id="password" name="password" type="password" autocomplete="current-password" required>
+            <div class="password-field">
+                <input id="password" name="password" type="password" autocomplete="current-password" required>
+                <button class="password-toggle" type="button" data-password-toggle aria-label="Mostrar contraseña" aria-pressed="false" title="Mostrar contraseña">
+                    <span data-password-icon="show">@include('components.icon', ['name' => 'eye', 'size' => 17])</span>
+                    <span data-password-icon="hide" hidden>@include('components.icon', ['name' => 'eye-off', 'size' => 17])</span>
+                </button>
+            </div>
             @error('password')<span class="field-error">{{ $message }}</span>@enderror
             <label class="checkbox-label remember-check"><input type="checkbox" name="remember" value="1"> <span>Recordar mi sesión</span></label>
             <button class="button button-red" type="submit">Entrar al panel @include('components.icon', ['name' => 'arrow-right', 'size' => 15])</button>

@@ -10,7 +10,9 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Config;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\URL;
 use Tests\TestCase;
 
 class NewsroomTest extends TestCase
@@ -512,6 +514,76 @@ class NewsroomTest extends TestCase
             ->assertSessionHas('success');
 
         $this->assertDatabaseMissing('newsletter_subscribers', ['email' => $subscriber->email]);
+    }
+
+    public function test_newsletter_sends_welcome_broadcast_and_supports_unsubscribe(): void
+    {
+        Mail::fake();
+
+        $this->post(route('newsletter.store'), [
+            'email' => 'nuevo@example.com',
+            'consent' => '1',
+        ])->assertRedirect();
+
+        Mail::assertSent(\App\Mail\NewsletterWelcomeMail::class, fn ($mail) => $mail->hasTo('nuevo@example.com'));
+
+        $editor = User::factory()->create(['role' => 'editor']);
+        $article = $this->publishedArticle();
+
+        $this->actingAs($editor)
+            ->get(route('admin.newsletter.articles', ['q' => 'cercana']))
+            ->assertOk()
+            ->assertJsonFragment(['title' => $article->title]);
+
+        config(['mail.from.address' => 'hola@click21.test']);
+
+        $this->actingAs($editor)
+            ->post(route('admin.newsletter.send'), [
+                'subject' => 'Prueba editorial',
+                'message' => 'Vista previa.',
+                'send_mode' => 'test',
+            ])
+            ->assertRedirect()
+            ->assertSessionHas('success');
+
+        Mail::assertSent(\App\Mail\NewsletterBroadcastMail::class, fn ($mail) => $mail->hasTo('hola@click21.test'));
+
+        $this->actingAs($editor)
+            ->post(route('admin.newsletter.send'), [
+                'subject' => 'Resumen semanal',
+                'message' => 'Estas son las noticias de la semana.',
+                'article_ids' => [$article->id],
+                'send_mode' => 'all',
+            ])
+            ->assertRedirect()
+            ->assertSessionHas('success');
+
+        Mail::assertSent(\App\Mail\NewsletterBroadcastMail::class, fn ($mail) => $mail->hasTo('nuevo@example.com'));
+
+        $subscriber = NewsletterSubscriber::firstOrFail();
+        $unsubscribeUrl = URL::signedRoute('newsletter.unsubscribe', ['subscriber' => $subscriber->id]);
+
+        $this->get($unsubscribeUrl)
+            ->assertRedirect(route('home'))
+            ->assertSessionHas('newsletter_status');
+
+        $this->assertDatabaseMissing('newsletter_subscribers', ['id' => $subscriber->id]);
+    }
+
+    public function test_login_and_user_profile_forms_render_password_eye_toggle(): void
+    {
+        $this->get(route('admin.login'))
+            ->assertOk()
+            ->assertSee('data-password-toggle', false)
+            ->assertSee('aria-label="Mostrar contraseña"', false);
+
+        $admin = User::factory()->create(['role' => 'admin']);
+
+        $response = $this->actingAs($admin)
+            ->get(route('admin.users.create'))
+            ->assertOk();
+
+        $this->assertSame(2, substr_count($response->getContent(), 'data-password-toggle'));
     }
 
     private function publishedArticle(?Category $category = null): Article

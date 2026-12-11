@@ -14,6 +14,9 @@ Route::get('/noticias/{slug}', [PublicNewsController::class, 'article'])->name('
 Route::post('/newsletter', [NewsletterController::class, 'store'])
     ->middleware('throttle:5,1')
     ->name('newsletter.store');
+Route::get('/newsletter/baja/{subscriber}', [NewsletterController::class, 'unsubscribe'])
+    ->middleware('signed')
+    ->name('newsletter.unsubscribe');
 
 Route::middleware('guest')->group(function () {
     Route::get('/admin/login', [AuthController::class, 'create'])->name('admin.login');
@@ -39,6 +42,8 @@ Route::middleware('auth')->prefix('admin')->name('admin.')->group(function () {
     Route::middleware('can:manage-editorial')->group(function () {
         Route::get('/organizar', [AdminController::class, 'organize'])->name('organize');
         Route::get('/newsletter', [NewsletterSubscriberController::class, 'index'])->name('newsletter.index');
+        Route::get('/newsletter/articulos', [NewsletterSubscriberController::class, 'articles'])->name('newsletter.articles');
+        Route::post('/newsletter/enviar', [NewsletterSubscriberController::class, 'send'])->name('newsletter.send');
         Route::delete('/newsletter/{subscriber}', [NewsletterSubscriberController::class, 'destroy'])
             ->name('newsletter.destroy');
         Route::post('/organizar', [AdminController::class, 'saveOrganization'])->name('organize.save');

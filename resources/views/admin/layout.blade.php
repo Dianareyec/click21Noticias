@@ -40,13 +40,8 @@
             <span class="sidebar-bottom">CLICK 21 NOTICIAS · {{ now()->year }}</span>
         </aside>
         <main class="admin-main">
-            @if(session('success'))<div class="flash-message" role="status">{{ session('success') }}</div>@endif
-            @if($errors->any())
-                <div class="flash-message flash-error" role="alert">
-                    <strong>Revisa estos datos:</strong>
-                    <ul>@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul>
-                </div>
-            @endif
+            @if(session('success'))<div hidden data-nice-alert="success" data-nice-alert-title="¡Listo!" data-nice-alert-text="{{ session('success') }}"></div>@endif
+            @if($errors->any())<div hidden data-nice-alert="error" data-nice-alert-title="Revisa estos datos" data-nice-alert-text="{{ implode(' · ', $errors->all()) }}"></div>@endif
             @yield('content')
         </main>
     </div>
