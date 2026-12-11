@@ -191,8 +191,8 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .pagination-wrap nav > div:first-child { display: none; }
 .pagination-wrap nav > div:last-child { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .pagination-wrap a, .pagination-wrap span[aria-current] span, .pagination-wrap span[aria-disabled] span { display: inline-flex; min-width: 34px; min-height: 34px; justify-content: center; align-items: center; border: 1px solid var(--line); padding: 0 9px; font-size: 13px; }
-.pagination-wrap span[aria-current] span { background: var(--ink); color: white; }
-.pagination-wrap a:hover { border-color: var(--red); color: var(--red); }
+.pagination-wrap span[aria-current] span { border-color: #b45309; background: #b45309; color: white; }
+.pagination-wrap a:hover { border-color: #b45309; color: #b45309; }
 .article-page { padding-top: 23px; }
 .article-header { max-width: 900px; margin: 0 auto; padding: 8px 0 29px; text-align: center; }
 .article-header .story-kicker, .article-byline { justify-content: center; }
@@ -272,18 +272,19 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .table-story strong, .table-story small { display: block; max-width: 270px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .table-story strong { color: var(--ink); font-size: 13px; }
 .table-story small { margin-top: 4px; color: #999a93; font-size: 12px; }
-.status-pill, .status-featured { display: inline-block; border-radius: 12px; padding: 5px 8px; background: #edede7; font-size: 12px; }
+.status-pill { display: inline-block; border-radius: 12px; padding: 5px 8px; background: #edede7; font-size: 12px; }
 .status-published { background: #e8f1e8; color: #416743; }
 .status-draft { background: #f5ede3; color: #986333; }
-.status-featured { margin-left: 4px; background: #fae9e4; color: var(--red); }
 .table-actions { display: flex; align-items: center; gap: 10px; }
 .table-actions form { margin: 0; }
+.table-feature { width: 58px; text-align: center; }
 .table-feature form { margin: 0; }
-.table-featured { display: inline-flex; align-items: center; gap: 5px; margin: 0; background: #f8ecd5; color: #946126; }
-.table-featured svg, .feature-list-action svg { flex: 0 0 auto; fill: currentColor; }
-.feature-list-action { display: inline-flex; align-items: center; gap: 6px; border: 1px solid #e8d6b7; border-radius: 999px; padding: 6px 9px; background: #fff8eb; color: #805d31; font-size: 12px; font-weight: 600; white-space: nowrap; }
-.feature-list-action:hover { border-color: #c89856; background: #f8ecd5; color: #67451e; }
-.feature-unavailable { color: #a09f98; font-size: 12px; white-space: nowrap; }
+.feature-list-state, .feature-list-action { width: 40px; height: 40px; display: inline-grid; place-items: center; border: 1px solid transparent; border-radius: 50%; padding: 0; background: transparent; color: #b8b2a7; }
+.feature-list-state.is-active { border-color: #efcf9d; background: #fff2d9; color: #b45309; }
+.feature-list-state.is-active svg { fill: currentColor; }
+.feature-list-action { border-color: #e9e3d8; color: #b8b2a7; transition: background .18s ease, border-color .18s ease, color .18s ease, transform .18s ease; }
+.feature-list-action:hover { transform: translateY(-1px); border-color: #e6bd83; background: #fff5e8; color: #b45309; }
+.feature-list-action svg { fill: none; }
 .icon-action { border: 0; padding: 3px 0; background: transparent; color: #64665f; font-size: 12px; font-weight: 600; }
 .icon-action:hover { color: var(--red); }
 .icon-action-danger { color: #9c665c; }
@@ -304,7 +305,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .role-descriptions strong { color: var(--ink); }
 .user-form { max-width: 720px; }
 .user-form-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
-.status-inline-form { display: grid; justify-items: start; gap: 5px; margin-top: 8px; }
+.status-inline-form { display: grid; justify-items: start; gap: 4px; }
 .status-inline-form select { min-height: 38px; max-width: 150px; border: 1px solid var(--line); padding: 6px 8px; background: var(--white); font-size: 13px; }
 .article-editor { display: grid; grid-template-columns: minmax(0, 1fr) 278px; align-items: start; gap: 18px; }
 .editor-main, .editor-sidebar { display: grid; gap: 16px; }

@@ -31,7 +31,7 @@
                                 <span><strong>{{ $article->title }}</strong><small>{{ $article->author_name ?: ($article->author?->name ?? 'Redacción Click 21') }} · /noticias/{{ $article->slug }}</small></span>
                             </div></td>
                             <td>{{ $article->category?->name ?? 'Sin sección' }}</td>
-                            <td><span class="status-pill {{ $article->status === 'published' ? 'status-published' : 'status-draft' }}">{{ $article->status === 'published' ? 'Publicada' : 'Borrador' }}</span>
+                            <td>
                                 @can('changeStatus', $article)
                                     <form action="{{ route('admin.articles.status', $article) }}" method="post" class="status-inline-form">
                                         @csrf @method('PATCH')
@@ -40,24 +40,28 @@
                                             <option value="draft" @selected($article->status === 'draft')>Borrador</option>
                                             <option value="published" @selected($article->status === 'published')>Publicada</option>
                                         </select>
-                                        <button class="icon-action" type="submit">Guardar estado</button>
+                                        <button class="icon-action" type="submit">Guardar</button>
                                     </form>
+                                @else
+                                    <span class="status-pill {{ $article->status === 'published' ? 'status-published' : 'status-draft' }}">{{ $article->status === 'published' ? 'Publicada' : 'Borrador' }}</span>
                                 @endcan
                             </td>
                             <td class="table-feature">
                                 @if($article->is_featured)
-                                    <span class="status-featured table-featured">@include('components.icon', ['name' => 'star', 'size' => 14]) Principal</span>
+                                    <span class="feature-list-state is-active" role="img" aria-label="Noticia principal: {{ $article->title }}" title="Noticia principal">
+                                        @include('components.icon', ['name' => 'star', 'size' => 16])
+                                    </span>
                                 @elseif($article->status === 'published' && auth()->user()->can('manage-editorial'))
                                     <form action="{{ route('admin.articles.feature', $article) }}" method="post">
                                         @csrf @method('PATCH')
-                                        <button class="feature-list-action" type="submit" aria-label="Hacer noticia principal: {{ $article->title }}">
-                                            @include('components.icon', ['name' => 'star', 'size' => 15])<span>Hacer principal</span>
+                                        <button class="feature-list-action" type="submit" aria-label="Hacer noticia principal: {{ $article->title }}" title="Hacer principal">
+                                            @include('components.icon', ['name' => 'star', 'size' => 16])
                                         </button>
                                     </form>
-                                @elseif($article->status !== 'published')
-                                    <span class="feature-unavailable">Publica para elegir</span>
                                 @else
-                                    <span class="feature-unavailable">—</span>
+                                    <span class="feature-list-state is-inactive" role="img" aria-label="No es noticia principal: {{ $article->title }}" title="{{ $article->status === 'published' ? 'No es noticia principal' : 'Publica la noticia para poder destacarla' }}">
+                                        @include('components.icon', ['name' => 'star', 'size' => 16])
+                                    </span>
                                 @endif
                             </td>
                             <td>{{ $article->updated_at->translatedFormat('d M Y') }}</td>

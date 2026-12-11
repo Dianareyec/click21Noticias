@@ -86,6 +86,20 @@ class NewsroomTest extends TestCase
             ->assertSee('href="'.route('home').'" target="_blank"', false);
     }
 
+    public function test_news_list_avoids_repeating_status_and_uses_an_icon_for_featured_action(): void
+    {
+        $editor = User::factory()->create(['role' => 'editor']);
+        $article = $this->publishedArticle();
+
+        $this->actingAs($editor)
+            ->get(route('admin.dashboard'))
+            ->assertOk()
+            ->assertSee('id="status-'.$article->id.'" name="status"', false)
+            ->assertDontSee('class="status-pill status-published"', false)
+            ->assertSee('aria-label="Hacer noticia principal: '.$article->title.'"', false)
+            ->assertDontSee('Hacer principal</span>', false);
+    }
+
     public function test_frontend_shows_only_configured_safe_social_links(): void
     {
         Config::set([
