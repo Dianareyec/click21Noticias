@@ -37,7 +37,10 @@
     --success-soft: #e4f4dc;
     --serif: 'DM Serif Display', Georgia, serif;
     --sans: 'DM Sans', ui-sans-serif, system-ui, sans-serif;
+    accent-color: var(--red);
+    -webkit-tap-highlight-color: rgba(194, 71, 8, .14);
 }
+::selection { background: var(--orange-soft); color: var(--ink); }
 
 * { box-sizing: border-box; }
 body { margin: 0; min-width: 320px; }
@@ -48,6 +51,31 @@ img { display: block; max-width: 100%; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 .site-wrap { width: min(1180px, calc(100% - 64px)); margin-inline: auto; }
 a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid var(--red); outline-offset: 3px; }
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus,
+textarea:-webkit-autofill,
+textarea:-webkit-autofill:hover,
+textarea:-webkit-autofill:focus,
+select:-webkit-autofill {
+    -webkit-text-fill-color: var(--ink);
+    -webkit-box-shadow: 0 0 0 1000px var(--white) inset;
+    box-shadow: 0 0 0 1000px var(--white) inset;
+    caret-color: var(--ink);
+    transition: background-color 5000s ease-in-out 0s;
+}
+.search-form input:-webkit-autofill,
+.search-form input:-webkit-autofill:hover,
+.search-form input:-webkit-autofill:focus {
+    -webkit-box-shadow: 0 0 0 1000px var(--paper) inset;
+    box-shadow: 0 0 0 1000px var(--paper) inset;
+}
+.newspaper-search input:-webkit-autofill,
+.newspaper-search input:-webkit-autofill:hover,
+.newspaper-search input:-webkit-autofill:focus {
+    -webkit-box-shadow: 0 0 0 1000px #fbf5ec inset;
+    box-shadow: 0 0 0 1000px #fbf5ec inset;
+}
 
 /* Public newsroom */
 .news-site { background: var(--paper); color: var(--ink); }
@@ -69,8 +97,10 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .brand-name small { margin-top: 6px; font-size: 12px; font-weight: 600; letter-spacing: .13em; }
 .masthead-note { margin: 0; font-family: var(--serif); font-size: 20px; line-height: 1.06; text-align: center; }
 .masthead-actions { justify-self: end; display: flex; align-items: center; gap: 20px; }
-.search-form { display: flex; align-items: center; gap: 8px; border-bottom: 1px solid var(--ink); padding-bottom: 1px; }
+.search-form { display: flex; align-items: center; gap: 8px; border-bottom: 1px solid var(--ink); padding-bottom: 1px; transition: border-color .18s ease, box-shadow .18s ease; }
+.search-form:focus-within { border-bottom-color: var(--red); box-shadow: 0 1px 0 0 var(--red); }
 .search-form input { min-width: 0; width: 164px; border: 0; padding: 9px 2px 9px 0; color: var(--ink); background: transparent; outline: none; font-size: 14px; }
+.search-form input:focus, .search-form input:focus-visible { outline: none; box-shadow: none; }
 .search-form input[type="search"]::-webkit-search-decoration,
 .search-form input[type="search"]::-webkit-search-cancel-button,
 .search-form input[type="search"]::-webkit-search-results-button,
@@ -185,8 +215,10 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .footer-newsletter h2 { margin: 8px 0 6px; font: 400 27px/1.1 var(--serif); }
 .footer-newsletter > p { margin: 0 0 14px; color: var(--muted); font-size: 13px; line-height: 1.6; }
 .footer-subscribe-form { max-width: 380px; }
-.subscribe-input { display: flex; align-items: center; border: 1px solid #eac8b5; border-radius: 999px; padding: 3px; background: var(--white); }
+.subscribe-input { display: flex; align-items: center; border: 1px solid #eac8b5; border-radius: 999px; padding: 3px; background: var(--white); transition: border-color .18s ease, box-shadow .18s ease; }
+.subscribe-input:focus-within { border-color: var(--red); box-shadow: 0 0 0 2px rgba(194, 71, 8, .12); }
 .subscribe-input input { min-width: 0; flex: 1; border: 0; outline: 0; border-radius: inherit; padding: 10px 14px; background: transparent; color: var(--ink); font-size: 13px; }
+.subscribe-input input:focus-visible { outline: none; }
 .subscribe-input button { width: 35px; height: 35px; flex: 0 0 auto; display: grid; place-items: center; border: 0; border-radius: 50%; background: var(--red); color: white; }
 .subscribe-input button:hover { background: var(--red-dark); }
 .newsletter-consent { display: flex; align-items: flex-start; gap: 7px; margin-top: 10px; color: var(--muted); font-size: 12px; line-height: 1.5; }
