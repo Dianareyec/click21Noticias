@@ -43,8 +43,8 @@
         <div class="site-wrap topline-inner">
             <span class="topline-note">Las historias que nos conectan.</span>
             <span class="topline-date">
-                <span class="topline-date-full">{{ now()->translatedFormat('l, d \d\e F \d\e Y') }}</span>
-                <span class="topline-date-short">{{ now()->translatedFormat('d M Y') }}</span>
+                <span class="topline-date-full" data-live-date-full>{{ now()->translatedFormat('l, d \d\e F \d\e Y') }}</span>
+                <span class="topline-date-short" data-live-date-short>{{ now()->translatedFormat('d M Y') }}</span>
                 <span class="topline-dot">•</span>
                 <time class="topline-clock" data-live-clock datetime="{{ now()->toAtomString() }}">{{ now()->format('H:i:s') }}</time>
             </span>

@@ -869,16 +869,37 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     const liveClock = document.querySelector('[data-live-clock]');
-    if (liveClock) {
+    const liveDateFull = document.querySelector('[data-live-date-full]');
+    const liveDateShort = document.querySelector('[data-live-date-short]');
+    if (liveClock || liveDateFull || liveDateShort) {
         const formatClock = () => {
             const now = new Date();
-            liveClock.textContent = now.toLocaleTimeString('es-MX', {
-                hour: '2-digit',
-                minute: '2-digit',
-                second: '2-digit',
-                hour12: false,
-            });
-            liveClock.setAttribute('datetime', now.toISOString());
+            if (liveClock) {
+                liveClock.textContent = now.toLocaleTimeString('es-MX', {
+                    hour: '2-digit',
+                    minute: '2-digit',
+                    second: '2-digit',
+                    hour12: false,
+                });
+                liveClock.setAttribute('datetime', now.toISOString());
+            }
+            if (liveDateFull) {
+                liveDateFull.textContent = now.toLocaleDateString('es-MX', {
+                    weekday: 'long',
+                    day: '2-digit',
+                    month: 'long',
+                    year: 'numeric',
+                });
+            }
+            if (liveDateShort) {
+                liveDateShort.textContent = now
+                    .toLocaleDateString('es-MX', {
+                        day: '2-digit',
+                        month: 'short',
+                        year: 'numeric',
+                    })
+                    .replace(/\./g, '');
+            }
         };
         formatClock();
         window.setInterval(formatClock, 1000);
