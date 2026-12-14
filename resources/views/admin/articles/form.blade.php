@@ -44,7 +44,10 @@
                     <img class="cover-preview" data-image-preview src="{{ $article->featured_image_url ?? '' }}" alt="{{ $article->image_alt ?: 'Vista previa de la imagen de portada' }}">
                 </div>
                 <label for="image">Subir imagen</label>
-                <input id="image" name="image" type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" data-image-preview-input>
+                <div class="image-dropzone" data-image-dropzone tabindex="0">
+                    <input id="image" name="image" type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" data-image-preview-input>
+                    <span class="image-dropzone-hint">Pega una imagen con <strong>Ctrl+V</strong>, arrástrala aquí o selecciónala desde tu equipo.</span>
+                </div>
                 <span class="field-hint">JPG, PNG o WebP · máximo 5 MB. Puedes insertar imágenes dentro del texto con el botón del editor.</span>
                 @error('image')<span class="field-error">{{ $message }}</span>@enderror
                 <label for="image_alt">Texto alternativo de la imagen</label>

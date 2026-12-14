@@ -72,7 +72,7 @@ class Article extends Model
             return $this->featured_image;
         }
 
-        return Storage::disk('public')->url($this->featured_image);
+        return asset('storage/'.ltrim($this->featured_image, '/'));
     }
 
     public function scopePublished(Builder $query): Builder
@@ -98,7 +98,11 @@ class Article extends Model
             return null;
         }
 
-        return Storage::disk('public')->url($this->video_path);
+        if (str_starts_with($this->video_path, 'https://') || str_starts_with($this->video_path, 'http://')) {
+            return $this->video_path;
+        }
+
+        return asset('storage/'.ltrim($this->video_path, '/'));
     }
 
     public function getEmbedVideoUrlAttribute(): ?string

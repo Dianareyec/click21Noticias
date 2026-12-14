@@ -181,6 +181,9 @@ class AdminController extends Controller
             ]);
 
             if ($request->hasFile('image')) {
+                if ($article->featured_image && ! str_starts_with($article->featured_image, 'http://') && ! str_starts_with($article->featured_image, 'https://')) {
+                    Storage::disk('public')->delete($article->featured_image);
+                }
                 $article->featured_image = $request->file('image')->store('articles', 'public');
             }
 
@@ -245,7 +248,10 @@ class AdminController extends Controller
     public function destroyArticle(Article $article): RedirectResponse
     {
         Gate::authorize('delete', $article);
-        if ($article->video_path) {
+        if ($article->featured_image && ! str_starts_with($article->featured_image, 'http://') && ! str_starts_with($article->featured_image, 'https://')) {
+            Storage::disk('public')->delete($article->featured_image);
+        }
+        if ($article->video_path && ! str_starts_with($article->video_path, 'http://') && ! str_starts_with($article->video_path, 'https://')) {
             Storage::disk('public')->delete($article->video_path);
         }
         $article->delete();
@@ -263,7 +269,7 @@ class AdminController extends Controller
 
         $path = $validated['file']->store('articles/content', 'public');
 
-        return response()->json(['location' => Storage::disk('public')->url($path)]);
+        return response()->json(['location' => asset('storage/'.ltrim($path, '/'))]);
     }
 
     public function updateArticleStatus(Request $request, Article $article): RedirectResponse

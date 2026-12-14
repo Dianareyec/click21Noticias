@@ -17,6 +17,8 @@ class BannerController extends Controller
 {
     public function index(): View
     {
+        SectionBanner::deactivateExpired();
+
         $banners = SectionBanner::query()
             ->with('section')
             ->latest('updated_at')
@@ -103,6 +105,8 @@ class BannerController extends Controller
                 'max:5120',
             ],
             'is_active' => ['nullable', 'boolean'],
+            'no_expiration' => ['nullable', 'boolean'],
+            'expires_at' => ['nullable', 'date'],
         ], [
             'title.required' => 'Escribe el nombre o anunciante del banner.',
             'homepage_section_id.required' => 'Elige la sección donde se mostrará el banner.',
@@ -134,13 +138,25 @@ class BannerController extends Controller
             $position = max($maxArticlePos, $maxBannerPos) + 1;
         }
 
+        $expiresAt = $request->boolean('no_expiration') || empty($validated['expires_at'])
+            ? null
+            : \Illuminate\Support\Carbon::parse($validated['expires_at']);
+        $isActive = $request->boolean('is_active');
+
+        if ($isActive && $expiresAt && $expiresAt->isPast()) {
+            return back()
+                ->withInput()
+                ->withErrors(['expires_at' => 'La fecha de vigencia ya venció; elige una fecha futura para mantenerlo visible.']);
+        }
+
         $banner->fill([
             'title' => $validated['title'],
             'placement' => $validated['placement'],
             'homepage_section_id' => $sectionId,
             'target_url' => $validated['target_url'] ?? null,
             'position' => $position,
-            'is_active' => $request->boolean('is_active'),
+            'is_active' => $isActive,
+            'expires_at' => $expiresAt,
         ]);
         $banner->save();
 
@@ -151,6 +167,12 @@ class BannerController extends Controller
 
     public function toggleStatus(SectionBanner $banner): RedirectResponse
     {
+        if (! $banner->is_active && $banner->isExpired()) {
+            return back()->withErrors([
+                'expires_at' => 'No se puede activar un banner con vigencia vencida. Actualiza su fecha de vigencia primero.',
+            ]);
+        }
+
         $banner->update(['is_active' => ! $banner->is_active]);
 
         return back()->with(

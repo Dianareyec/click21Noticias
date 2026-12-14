@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\Storage;
@@ -21,6 +22,7 @@ class SectionBanner extends Model
         'target_url',
         'position',
         'is_active',
+        'expires_at',
     ];
 
     protected function casts(): array
@@ -28,7 +30,31 @@ class SectionBanner extends Model
         return [
             'position' => 'integer',
             'is_active' => 'boolean',
+            'expires_at' => 'datetime',
         ];
+    }
+
+    public static function deactivateExpired(): int
+    {
+        return static::query()
+            ->where('is_active', true)
+            ->whereNotNull('expires_at')
+            ->where('expires_at', '<', now())
+            ->update(['is_active' => false]);
+    }
+
+    public function scopeVisible(Builder $query): Builder
+    {
+        return $query->where('is_active', true)
+            ->where(function (Builder $builder): void {
+                $builder->whereNull('expires_at')
+                    ->orWhere('expires_at', '>=', now());
+            });
+    }
+
+    public function isExpired(): bool
+    {
+        return $this->expires_at !== null && $this->expires_at->isPast();
     }
 
     public function section(): BelongsTo
@@ -46,6 +72,6 @@ class SectionBanner extends Model
             return $this->image_path;
         }
 
-        return Storage::disk('public')->url($this->image_path);
+        return asset('storage/'.ltrim($this->image_path, '/'));
     }
 }

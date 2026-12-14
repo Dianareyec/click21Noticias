@@ -46,21 +46,104 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     const imageInput = document.querySelector('[data-image-preview-input]');
+    const imageDropzone = document.querySelector('[data-image-dropzone]');
     const imagePreview = document.querySelector('[data-image-preview]');
     const imagePreviewWrap = document.querySelector('[data-image-preview-wrap]');
     const imageAltInput = document.querySelector('#image_alt');
     let imagePreviewUrl = null;
 
+    const applyImageFile = (file, fromPaste = false) => {
+        if (!file || !file.type.startsWith('image/')) return;
+
+        if (typeof DataTransfer !== 'undefined' && imageInput) {
+            const dt = new DataTransfer();
+            const extension = (file.type.split('/')[1] || 'png').replace('jpeg', 'jpg');
+            const normalizedFile = file.name && file.name !== 'image.png'
+                ? file
+                : new File([file], `captura-${Date.now()}.${extension}`, { type: file.type });
+            dt.items.add(normalizedFile);
+            imageInput.files = dt.files;
+        }
+
+        if (imagePreview && imagePreviewWrap) {
+            if (imagePreviewUrl) URL.revokeObjectURL(imagePreviewUrl);
+            imagePreviewUrl = URL.createObjectURL(file);
+            imagePreview.src = imagePreviewUrl;
+            imagePreview.alt = imageAltInput?.value.trim() || file.name || 'Vista previa de imagen';
+            imagePreviewWrap.hidden = false;
+        }
+
+        if (fromPaste) {
+            NiceAlert.toast({
+                title: 'Imagen pegada',
+                text: 'Se cargó desde el portapapeles.',
+                icon: 'success',
+                duration: 2400,
+            });
+        }
+    };
+
     imageInput?.addEventListener('change', () => {
         const file = imageInput.files?.[0];
-        if (!file || !imagePreview || !imagePreviewWrap) return;
-
-        if (imagePreviewUrl) URL.revokeObjectURL(imagePreviewUrl);
-        imagePreviewUrl = URL.createObjectURL(file);
-        imagePreview.src = imagePreviewUrl;
-        imagePreview.alt = imageAltInput?.value.trim() || file.name;
-        imagePreviewWrap.hidden = false;
+        if (!file) return;
+        applyImageFile(file, false);
     });
+
+    if (imageInput && imageDropzone) {
+        const extractImageFromTransfer = (dataTransfer) => {
+            if (!dataTransfer) return null;
+            if (dataTransfer.items) {
+                for (const item of dataTransfer.items) {
+                    if (item.kind === 'file' && item.type.startsWith('image/')) {
+                        return item.getAsFile();
+                    }
+                }
+            }
+            if (dataTransfer.files) {
+                for (const file of dataTransfer.files) {
+                    if (file.type.startsWith('image/')) return file;
+                }
+            }
+            return null;
+        };
+
+        document.addEventListener('paste', (event) => {
+            const target = event.target;
+            if (target instanceof HTMLElement && target.closest('.tox-tinymce, textarea, input[type="text"], input[type="url"], input[type="email"], input[type="search"]')) {
+                return;
+            }
+            const file = extractImageFromTransfer(event.clipboardData);
+            if (!file) return;
+            event.preventDefault();
+            applyImageFile(file, true);
+        });
+
+        imageDropzone.addEventListener('paste', (event) => {
+            const file = extractImageFromTransfer(event.clipboardData);
+            if (!file) return;
+            event.preventDefault();
+            event.stopPropagation();
+            applyImageFile(file, true);
+        });
+
+        imageDropzone.addEventListener('dragover', (event) => {
+            event.preventDefault();
+            imageDropzone.classList.add('is-drag-over');
+        });
+
+        imageDropzone.addEventListener('dragleave', (event) => {
+            if (!imageDropzone.contains(event.relatedTarget)) {
+                imageDropzone.classList.remove('is-drag-over');
+            }
+        });
+
+        imageDropzone.addEventListener('drop', (event) => {
+            event.preventDefault();
+            imageDropzone.classList.remove('is-drag-over');
+            const file = extractImageFromTransfer(event.dataTransfer);
+            if (file) applyImageFile(file, true);
+        });
+    }
 
     window.addEventListener('pagehide', () => {
         if (imagePreviewUrl) URL.revokeObjectURL(imagePreviewUrl);
@@ -111,6 +194,8 @@ document.addEventListener('DOMContentLoaded', () => {
             menubar: false,
             plugins: 'lists link image table code wordcount fullscreen',
             toolbar: 'blocks | bold italic underline | bullist numlist blockquote | link image table | undo redo | code fullscreen',
+            paste_data_images: true,
+            automatic_uploads: true,
             block_formats: 'Párrafo=p; Encabezado 2=h2; Encabezado 3=h3; Encabezado 4=h4',
             content_style: 'body { font-family: Georgia, serif; font-size: 17px; line-height: 1.7; color: #1d211e; }',
             images_upload_handler: async (blobInfo) => {
@@ -982,6 +1067,21 @@ document.addEventListener('DOMContentLoaded', () => {
         };
         syncSectionWrap();
         placementSelect.addEventListener('change', syncSectionWrap);
+    }
+
+    const noExpirationToggle = document.querySelector('[data-no-expiration-toggle]');
+    const expirationWrap = document.querySelector('[data-expiration-input-wrap]');
+    if (noExpirationToggle && expirationWrap) {
+        const expirationInput = expirationWrap.querySelector('input');
+        const syncExpirationWrap = () => {
+            const unlimited = noExpirationToggle.checked;
+            expirationWrap.hidden = unlimited;
+            if (unlimited && expirationInput) {
+                expirationInput.value = '';
+            }
+        };
+        syncExpirationWrap();
+        noExpirationToggle.addEventListener('change', syncExpirationWrap);
     }
 
     const saveBannerGridBtn = document.querySelector('[data-save-banner-grid]');

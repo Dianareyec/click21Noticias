@@ -19,7 +19,7 @@
         </div>
         <div class="table-wrap">
             <table class="article-table">
-                <thead><tr><th>Anuncio</th><th>Ubicación</th><th>Sección</th><th>Visible</th><th>Actualización</th><th><span class="sr-only">Acciones</span></th></tr></thead>
+                <thead><tr><th>Anuncio</th><th>Ubicación</th><th>Sección</th><th>Vigencia</th><th>Visible</th><th><span class="sr-only">Acciones</span></th></tr></thead>
                 <tbody>
                     @forelse($banners as $banner)
                         <tr>
@@ -39,6 +39,15 @@
                             </td>
                             <td>{{ $banner->placement === 'full_width' ? 'Debajo de Más noticias' : ($banner->section?->name ?? 'Sin sección') }}</td>
                             <td>
+                                @if($banner->expires_at)
+                                    <span class="type-pill {{ $banner->isExpired() ? 'is-reportaje' : '' }}">
+                                        {{ $banner->isExpired() ? 'Vencido · ' : 'Hasta ' }}{{ $banner->expires_at->translatedFormat('d M Y · H:i') }}
+                                    </span>
+                                @else
+                                    <span>Sin límite</span>
+                                @endif
+                            </td>
+                            <td>
                                 <form action="{{ route('admin.banners.status', $banner) }}" method="post" class="status-inline-form">
                                     @csrf @method('PATCH')
                                     <button
@@ -53,7 +62,6 @@
                                     </button>
                                 </form>
                             </td>
-                            <td>{{ $banner->updated_at->translatedFormat('d M Y') }}</td>
                             <td class="table-actions">
                                 <a class="icon-action" href="{{ route('admin.banners.edit', $banner) }}">Editar</a>
                                 <form action="{{ route('admin.banners.destroy', $banner) }}" method="post" data-confirm="¿Eliminar el banner «{{ $banner->title }}»?">

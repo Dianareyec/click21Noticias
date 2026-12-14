@@ -15,6 +15,8 @@ class PublicNewsController extends Controller
 {
     public function home(): View
     {
+        SectionBanner::deactivateExpired();
+
         $featured = Article::published()
             ->where('is_featured', true)
             ->with(['category', 'author'])
@@ -32,7 +34,7 @@ class PublicNewsController extends Controller
                     ->limit(8),
                 'banners' => fn ($query) => $query
                     ->where('placement', 'section_grid')
-                    ->where('is_active', true),
+                    ->visible(),
             ])
             ->get();
 
@@ -60,7 +62,7 @@ class PublicNewsController extends Controller
 
         $fullWidthBanners = SectionBanner::query()
             ->where('placement', 'full_width')
-            ->where('is_active', true)
+            ->visible()
             ->orderBy('position')
             ->orderBy('id')
             ->get();

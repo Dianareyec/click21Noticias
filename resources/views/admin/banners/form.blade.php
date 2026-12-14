@@ -60,7 +60,10 @@
                     <img class="cover-preview banner-form-preview" data-image-preview src="{{ $banner->image_url ?? '' }}" alt="{{ $banner->title ?: 'Vista previa del banner' }}">
                 </div>
                 <label for="image">{{ $banner->exists ? 'Cambiar imagen del banner' : 'Subir imagen del banner' }} @if(!$banner->exists)<span class="required-mark">*</span>@endif</label>
-                <input id="image" name="image" type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" data-image-preview-input {{ $banner->exists ? '' : 'required' }}>
+                <div class="image-dropzone" data-image-dropzone tabindex="0">
+                    <input id="image" name="image" type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" data-image-preview-input {{ $banner->exists ? '' : 'required' }}>
+                    <span class="image-dropzone-hint">Pega una imagen con <strong>Ctrl+V</strong>, arrástrala aquí o selecciónala desde tu equipo.</span>
+                </div>
                 <span class="field-hint">JPG, PNG o WebP · máximo 5 MB. Para ancho completo se recomienda formato panorámico (ej. 1400×320).</span>
                 @error('image')<span class="field-error">{{ $message }}</span>@enderror
             </section>
@@ -68,7 +71,20 @@
 
         <aside class="editor-sidebar">
             <section class="admin-panel editor-panel publish-panel">
-                <span class="eyebrow">VISIBILIDAD</span>
+                <span class="eyebrow">VISIBILIDAD Y VIGENCIA</span>
+                @php
+                    $noExpiration = (bool) old('no_expiration', $banner->expires_at === null);
+                @endphp
+                <label class="checkbox-label feature-check">
+                    <input type="checkbox" name="no_expiration" value="1" data-no-expiration-toggle @checked($noExpiration)>
+                    <span><strong>Sin límite de vigencia</strong><small>Desmarca para definir una fecha y hora de vencimiento.</small></span>
+                </label>
+                <div data-expiration-input-wrap @if($noExpiration) hidden @endif>
+                    <label for="expires_at">Fecha de vigencia</label>
+                    <input id="expires_at" name="expires_at" type="datetime-local" value="{{ old('expires_at', $banner->expires_at?->format('Y-m-d\TH:i')) }}">
+                    <span class="field-hint">Al superar esta fecha y hora, el banner dejará de mostrarse y se desactivará automáticamente.</span>
+                    @error('expires_at')<span class="field-error">{{ $message }}</span>@enderror
+                </div>
                 <label class="checkbox-label feature-check">
                     <input type="checkbox" name="is_active" value="1" @checked(old('is_active', $banner->is_active ?? true))>
                     <span><strong>Banner vigente / visible</strong><small>Si lo desactivas, se conserva guardado pero no se muestra en el sitio.</small></span>

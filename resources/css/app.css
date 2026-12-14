@@ -984,6 +984,25 @@ a.full-banner-media:hover img { transform: scale(1.015); }
 .password-toggle span { display: inline-flex; align-items: center; justify-content: center; }
 .password-toggle span[hidden] { display: none; }
 .editor-form input[type=file] { width: 100%; border: 1px dashed #e2b9a2; padding: 12px; background: #fff5ef; font-size: 13px; }
+.image-dropzone {
+    display: grid;
+    gap: 8px;
+    padding: 12px;
+    border: 1.5px dashed #e2b9a2;
+    background: #fff9f5;
+    transition: border-color .18s ease, background .18s ease, box-shadow .18s ease;
+}
+.image-dropzone:focus-within,
+.image-dropzone:focus,
+.image-dropzone.is-drag-over {
+    border-color: var(--red);
+    background: #fff0e6;
+    box-shadow: 0 0 0 2px rgba(194, 71, 8, .12);
+    outline: none;
+}
+.image-dropzone input[type=file] { border: 0; padding: 4px 0; background: transparent; }
+.image-dropzone-hint { color: var(--muted); font-size: 12px; line-height: 1.45; }
+.image-dropzone-hint strong { color: var(--red-dark); }
 .editor-form input::placeholder, .editor-form textarea::placeholder { color: #927969; }
 .required-mark { color: var(--red); }
 .field-optional, .field-hint { color: var(--muted); font-size: 12px; font-weight: 400; }
