@@ -11,7 +11,6 @@
         <section class="admin-panel editor-panel">
             <div class="panel-heading">
                 <div><span class="eyebrow">REDACTAR ENVÍO</span><h2>Enviar boletín</h2></div>
-                <span class="field-hint">Remitente: {{ config('mail.from.address') }}</span>
             </div>
             <form action="{{ route('admin.newsletter.send') }}" method="post" class="editor-form">
                 @csrf

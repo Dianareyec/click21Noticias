@@ -8,7 +8,7 @@
         <a class="button button-outline" href="{{ route('home') }}" target="_blank" rel="noopener">Vista previa @include('components.icon', ['name' => 'arrow-up-right', 'size' => 13])</a>
     </div>
     <div class="organize-toolbar">
-        <div><span class="drag-symbol" aria-hidden="true">@include('components.icon', ['name' => 'grip', 'size' => 17])</span><span>Arrastra historias desde la bandeja o una sección. La estrella marca la única noticia principal.</span></div>
+        <div><span class="drag-symbol" aria-hidden="true">@include('components.icon', ['name' => 'grip', 'size' => 17])</span><span>Arrastra cualquier historia desde el icono ⋮⋮ hacia una sección o a la noticia principal.</span></div>
         <button class="button button-red" type="button" data-save-organization data-endpoint="{{ route('admin.organize.save') }}" data-featured="{{ $featuredArticle?->id ?? '' }}">Guardar portada @include('components.icon', ['name' => 'arrow-right', 'size' => 15])</button>
     </div>
     <div class="organize-status" role="status" aria-live="polite" data-organization-status></div>

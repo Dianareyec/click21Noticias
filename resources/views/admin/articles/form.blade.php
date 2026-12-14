@@ -25,8 +25,17 @@
                 <textarea id="excerpt" name="excerpt" rows="3" maxlength="500" placeholder="En una o dos frases, ¿qué descubrirá quien lea esta historia?">{{ old('excerpt', $article->excerpt) }}</textarea>
                 <label for="author_name">Autor/a de la nota <span class="field-optional">— Nombre que aparecerá publicado</span></label>
                 <input id="author_name" name="author_name" maxlength="120" value="{{ old('author_name', $article->author_name ?: auth()->user()->name) }}" placeholder="Nombre de quien escribió la noticia">
-                <label for="body">Contenido de la noticia <span class="required-mark">*</span></label>
-                <textarea id="body" name="body" rows="14" data-media-upload="{{ route('admin.media.store') }}">{{ old('body', $article->body) }}</textarea>
+                <div class="editor-body-wrap" data-body-wrap>
+                    <div class="editor-body-head">
+                        <label for="body">Contenido de la noticia <span class="required-mark">*</span></label>
+                        <button class="body-expand-btn" type="button" data-expand-editor aria-expanded="false" aria-label="Expandir editor a pantalla completa">
+                            <span data-expand-icon="open">@include('components.icon', ['name' => 'maximize', 'size' => 14])</span>
+                            <span data-expand-icon="close" hidden>@include('components.icon', ['name' => 'minimize', 'size' => 14])</span>
+                            <span data-expand-label>Expandir a pantalla completa</span>
+                        </button>
+                    </div>
+                    <textarea id="body" name="body" rows="14" data-media-upload="{{ route('admin.media.store') }}">{{ old('body', $article->body) }}</textarea>
+                </div>
                 @error('body')<span class="field-error">{{ $message }}</span>@enderror
             </section>
             <section class="admin-panel editor-panel">
@@ -46,7 +55,7 @@
                 <label for="tags">Etiquetas <span class="field-optional">— separadas por coma</span></label>
                 <input id="tags" name="tags" value="{{ old('tags', $tagNames) }}" placeholder="comunidad, ciudad, cultura">
                 <span class="field-hint">Las etiquetas se crean automáticamente al guardar.</span>
-                <div class="two-column-fields" style="display:grid;grid-template-columns:1fr;">
+                <div class="two-column-fields">
                     <div><label for="seo_title">Título para buscadores</label><input id="seo_title" name="seo_title" value="{{ old('seo_title', $article->seo_title) }}" maxlength="180" placeholder="Si lo dejas vacío, usaremos el título"></div>
                     <div><label for="seo_description">Descripción para buscadores</label><textarea id="seo_description" name="seo_description" rows="3" maxlength="300" placeholder="Un resumen corto para buscadores">{{ old('seo_description', $article->seo_description) }}</textarea></div>
                 </div>

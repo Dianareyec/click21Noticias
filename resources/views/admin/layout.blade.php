@@ -25,16 +25,21 @@
             <form action="{{ route('admin.logout') }}" method="post">@csrf<button class="logout-button" type="submit">Salir</button></form>
         </div>
     </header>
-    <div class="admin-shell">
+    <div class="admin-shell" data-admin-shell>
         <aside class="admin-sidebar" aria-label="Navegación editorial">
-            <span class="sidebar-label">REDACCIÓN · {{ mb_strtoupper(auth()->user()->roleLabel()) }}</span>
-            <a class="sidebar-link {{ request()->routeIs('admin.dashboard') ? 'is-current' : '' }}" href="{{ route('admin.dashboard') }}"><span aria-hidden="true">▤</span> Noticias <span class="sidebar-count">{{ auth()->user()->hasRole('author') ? auth()->user()->articles()->count() : \App\Models\Article::count() }}</span></a>
+            <div class="sidebar-head">
+                <span class="sidebar-label">REDACCIÓN · {{ mb_strtoupper(auth()->user()->roleLabel()) }}</span>
+                <button class="sidebar-toggle" type="button" data-sidebar-toggle aria-expanded="true" aria-label="Colapsar menú" title="Colapsar menú">
+                    @include('components.icon', ['name' => 'arrow-left', 'size' => 15])
+                </button>
+            </div>
+            <a class="sidebar-link {{ request()->routeIs('admin.dashboard') ? 'is-current' : '' }}" href="{{ route('admin.dashboard') }}" title="Noticias"><span aria-hidden="true">▤</span> <span class="sidebar-link-text">Noticias</span> <span class="sidebar-count">{{ auth()->user()->hasRole('author') ? auth()->user()->articles()->count() : \App\Models\Article::count() }}</span></a>
             @can('manage-editorial')
-                <a class="sidebar-link {{ request()->routeIs('admin.organize') ? 'is-current' : '' }}" href="{{ route('admin.organize') }}"><span aria-hidden="true">@include('components.icon', ['name' => 'grip', 'size' => 16])</span> Portada y secciones</a>
-                <a class="sidebar-link {{ request()->routeIs('admin.newsletter.*') ? 'is-current' : '' }}" href="{{ route('admin.newsletter.index') }}"><span aria-hidden="true">@include('components.icon', ['name' => 'send', 'size' => 15])</span> Boletín <span class="sidebar-count">{{ \App\Models\NewsletterSubscriber::count() }}</span></a>
+                <a class="sidebar-link {{ request()->routeIs('admin.organize') ? 'is-current' : '' }}" href="{{ route('admin.organize') }}" title="Portada y secciones"><span aria-hidden="true">@include('components.icon', ['name' => 'grip', 'size' => 16])</span> <span class="sidebar-link-text">Portada y secciones</span></a>
+                <a class="sidebar-link {{ request()->routeIs('admin.newsletter.*') ? 'is-current' : '' }}" href="{{ route('admin.newsletter.index') }}" title="Boletín"><span aria-hidden="true">@include('components.icon', ['name' => 'send', 'size' => 15])</span> <span class="sidebar-link-text">Boletín</span> <span class="sidebar-count">{{ \App\Models\NewsletterSubscriber::count() }}</span></a>
             @endcan
             @can('manage-users')
-                <a class="sidebar-link {{ request()->routeIs('admin.users.*') ? 'is-current' : '' }}" href="{{ route('admin.users.index') }}"><span aria-hidden="true">@include('components.icon', ['name' => 'users', 'size' => 16])</span> Perfiles</a>
+                <a class="sidebar-link {{ request()->routeIs('admin.users.*') ? 'is-current' : '' }}" href="{{ route('admin.users.index') }}" title="Perfiles"><span aria-hidden="true">@include('components.icon', ['name' => 'users', 'size' => 16])</span> <span class="sidebar-link-text">Perfiles</span></a>
             @endcan
             <div class="sidebar-note"><strong>Tu espacio de noticias.</strong><p>Escribe, organiza y comparte las historias que hacen comunidad.</p></div>
             <span class="sidebar-bottom">CLICK 21 NOTICIAS · {{ now()->year }}</span>

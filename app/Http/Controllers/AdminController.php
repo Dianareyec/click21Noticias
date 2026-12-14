@@ -412,15 +412,41 @@ class AdminController extends Controller
             'sections' => ['present', 'array'],
             'sections.*.id' => ['required', 'integer', 'distinct', 'exists:homepage_sections,id'],
             'sections.*.articles' => ['present', 'array'],
-            'sections.*.articles.*' => ['required', 'integer', 'distinct', 'exists:articles,id'],
+            'sections.*.articles.*' => ['required', 'integer', 'exists:articles,id'],
             'featured_article_id' => ['nullable', 'integer', 'exists:articles,id'],
         ]);
 
-        $articleIds = collect($validated['sections'])
+        $featuredId = isset($validated['featured_article_id'])
+            ? (int) $validated['featured_article_id']
+            : null;
+
+        if ($featuredId && ! Article::published()->whereKey($featuredId)->exists()) {
+            throw ValidationException::withMessages([
+                'featured_article_id' => 'La noticia principal debe estar publicada.',
+            ]);
+        }
+
+        // Exclude the featured article from any section automatically so promoting
+        // an existing section article to featured never fails validation.
+        $sectionsPayload = collect($validated['sections'])->map(function (array $section) use ($featuredId): array {
+            $articles = collect($section['articles'])
+                ->map(fn ($id) => (int) $id)
+                ->when($featuredId, fn ($ids) => $ids->reject(fn (int $id) => $id === $featuredId))
+                ->unique()
+                ->values()
+                ->all();
+
+            return [
+                'id' => (int) $section['id'],
+                'articles' => $articles,
+            ];
+        });
+
+        $articleIds = $sectionsPayload
             ->flatMap(fn (array $section) => $section['articles'])
             ->values();
 
-        $sectionIds = collect($validated['sections'])->pluck('id');
+        $sectionIds = $sectionsPayload->pluck('id');
 
         if (HomepageSection::query()
             ->whereIn('id', $sectionIds)
@@ -444,24 +470,10 @@ class AdminController extends Controller
             ]);
         }
 
-        $featuredId = $validated['featured_article_id'] ?? null;
-
-        if ($featuredId && ! Article::published()->whereKey($featuredId)->exists()) {
-            throw ValidationException::withMessages([
-                'featured_article_id' => 'La noticia principal debe estar publicada.',
-            ]);
-        }
-
-        if ($featuredId && $articleIds->contains($featuredId)) {
-            throw ValidationException::withMessages([
-                'featured_article_id' => 'La noticia principal ya aparece arriba; no la añadas también a una sección.',
-            ]);
-        }
-
-        DB::transaction(function () use ($validated, $featuredId): void {
+        DB::transaction(function () use ($sectionsPayload, $featuredId): void {
             DB::table('homepage_section_article')->delete();
 
-            foreach ($validated['sections'] as $section) {
+            foreach ($sectionsPayload as $section) {
                 foreach ($section['articles'] as $position => $articleId) {
                     DB::table('homepage_section_article')->insert([
                         'homepage_section_id' => $section['id'],

@@ -109,8 +109,8 @@ document.addEventListener('DOMContentLoaded', () => {
             license_key: 'gpl',
             height: 450,
             menubar: false,
-            plugins: 'lists link image table code wordcount',
-            toolbar: 'blocks | bold italic underline | bullist numlist blockquote | link image table | undo redo | code',
+            plugins: 'lists link image table code wordcount fullscreen',
+            toolbar: 'blocks | bold italic underline | bullist numlist blockquote | link image table | undo redo | code fullscreen',
             block_formats: 'Párrafo=p; Encabezado 2=h2; Encabezado 3=h3; Encabezado 4=h4',
             content_style: 'body { font-family: Georgia, serif; font-size: 17px; line-height: 1.7; color: #1d211e; }',
             images_upload_handler: async (blobInfo) => {
@@ -137,6 +137,34 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
+    const bodyWrap = document.querySelector('[data-body-wrap]');
+    const expandEditorBtn = document.querySelector('[data-expand-editor]');
+    if (bodyWrap && expandEditorBtn) {
+        const openIcon = expandEditorBtn.querySelector('[data-expand-icon="open"]');
+        const closeIcon = expandEditorBtn.querySelector('[data-expand-icon="close"]');
+        const expandLabel = expandEditorBtn.querySelector('[data-expand-label]');
+
+        const setExpanded = (expanded) => {
+            bodyWrap.classList.toggle('is-fullscreen', expanded);
+            document.body.classList.toggle('has-expanded-editor', expanded);
+            expandEditorBtn.setAttribute('aria-expanded', String(expanded));
+            expandEditorBtn.setAttribute('aria-label', expanded ? 'Salir de pantalla completa' : 'Expandir editor a pantalla completa');
+            if (openIcon) openIcon.hidden = expanded;
+            if (closeIcon) closeIcon.hidden = !expanded;
+            if (expandLabel) expandLabel.textContent = expanded ? 'Salir de pantalla completa' : 'Expandir a pantalla completa';
+        };
+
+        expandEditorBtn.addEventListener('click', () => {
+            setExpanded(!bodyWrap.classList.contains('is-fullscreen'));
+        });
+
+        document.addEventListener('keydown', (event) => {
+            if (event.key === 'Escape' && bodyWrap.classList.contains('is-fullscreen')) {
+                setExpanded(false);
+            }
+        });
+    }
+
     const organizationSave = document.querySelector('[data-save-organization]');
     const organizationStatus = document.querySelector('[data-organization-status]');
     const featuredTarget = document.querySelector('[data-featured-target]');
@@ -145,71 +173,197 @@ document.addEventListener('DOMContentLoaded', () => {
     const featuredImagePlaceholder = featuredTarget?.querySelector('[data-featured-image-placeholder]');
 
     if (organizationSave && featuredTarget) {
-        let draggedCard = null;
         const dropZones = [...document.querySelectorAll('[data-section-dropzone]')];
+        const libraryList = document.querySelector('[data-article-library]');
 
-        document.addEventListener('dragover', (event) => {
-            if (!draggedCard) return;
+        let dragState = null;
+        let autoScrollRaf = null;
 
-            const edgeSize = 90;
-            const distanceFromTop = event.clientY;
-            const distanceFromBottom = window.innerHeight - event.clientY;
-
-            if (distanceFromTop < edgeSize) {
-                window.scrollBy(0, -Math.min(18, Math.max(4, Math.ceil((edgeSize - distanceFromTop) / 4))));
-            } else if (distanceFromBottom < edgeSize) {
-                window.scrollBy(0, Math.min(18, Math.max(4, Math.ceil((edgeSize - distanceFromBottom) / 4))));
+        const stopAutoScroll = () => {
+            if (autoScrollRaf) {
+                cancelAnimationFrame(autoScrollRaf);
+                autoScrollRaf = null;
             }
-        });
+        };
 
-        document.querySelectorAll('[data-article-card]').forEach((card) => {
-            card.addEventListener('dragstart', (event) => {
-                draggedCard = card;
-                card.classList.add('is-dragging');
-                event.dataTransfer.effectAllowed = 'move';
-                event.dataTransfer.setData('text/plain', card.dataset.articleId);
-            });
-
-            card.addEventListener('dragend', () => {
-                card.classList.remove('is-dragging');
-                dropZones.forEach((zone) => zone.classList.remove('is-drag-over'));
-                featuredTarget.classList.remove('is-drag-over');
-                draggedCard = null;
-            });
-        });
-
-        featuredTarget.addEventListener('dragover', (event) => {
-            event.preventDefault();
-            event.dataTransfer.dropEffect = 'move';
-            featuredTarget.classList.add('is-drag-over');
-        });
-
-        featuredTarget.addEventListener('dragleave', (event) => {
-            if (!featuredTarget.contains(event.relatedTarget)) {
-                featuredTarget.classList.remove('is-drag-over');
+        const runAutoScroll = () => {
+            if (!dragState || !dragState.active) {
+                autoScrollRaf = null;
+                return;
             }
-        });
 
-        featuredTarget.addEventListener('drop', (event) => {
-            event.preventDefault();
+            const edge = 96;
+            const y = dragState.lastY;
+            const vh = window.innerHeight;
+
+            if (y < edge) {
+                window.scrollBy(0, -Math.min(18, Math.max(4, Math.ceil((edge - y) / 5))));
+            } else if (y > vh - edge) {
+                window.scrollBy(0, Math.min(18, Math.max(4, Math.ceil((y - (vh - edge)) / 5))));
+            }
+
+            if (libraryList) {
+                const rect = libraryList.getBoundingClientRect();
+                if (dragState.lastX >= rect.left && dragState.lastX <= rect.right) {
+                    if (y >= rect.top && y < rect.top + 48) {
+                        libraryList.scrollTop -= 8;
+                    } else if (y <= rect.bottom && y > rect.bottom - 48) {
+                        libraryList.scrollTop += 8;
+                    }
+                }
+            }
+
+            updateDropHighlight(dragState.lastX, dragState.lastY);
+            autoScrollRaf = requestAnimationFrame(runAutoScroll);
+        };
+
+        const clearDropHighlights = () => {
             featuredTarget.classList.remove('is-drag-over');
+            dropZones.forEach((zone) => zone.classList.remove('is-drag-over'));
+        };
 
-            if (!draggedCard) return;
+        const updateDropHighlight = (clientX, clientY) => {
+            clearDropHighlights();
+            const hit = document.elementFromPoint(clientX, clientY);
+            if (!hit) return null;
 
-            const articleId = event.dataTransfer.getData('text/plain') || draggedCard.dataset.articleId;
-            selectFeaturedArticle(articleId, draggedCard.dataset.title, draggedCard.dataset.image);
+            const featuredHit = hit.closest('[data-featured-dropzone]');
+            if (featuredHit) {
+                featuredTarget.classList.add('is-drag-over');
+                return { type: 'featured', element: featuredHit };
+            }
+
+            const zoneHit = hit.closest('[data-section-dropzone]');
+            if (zoneHit) {
+                zoneHit.classList.add('is-drag-over');
+                const targetCard = hit.closest('[data-article-card]');
+                return { type: 'section', zone: zoneHit, targetCard };
+            }
+
+            return null;
+        };
+
+        const activateDrag = () => {
+            if (!dragState || dragState.active) return;
+            dragState.active = true;
+            const { card, startX, startY } = dragState;
+            const rect = card.getBoundingClientRect();
+
+            const ghost = card.cloneNode(true);
+            ghost.classList.add('drag-ghost');
+            ghost.style.width = `${rect.width}px`;
+            ghost.style.left = `${rect.left}px`;
+            ghost.style.top = `${rect.top}px`;
+            document.body.append(ghost);
+
+            dragState.ghost = ghost;
+            dragState.offsetX = startX - rect.left;
+            dragState.offsetY = startY - rect.top;
+
+            card.classList.add('is-dragging');
+            document.body.classList.add('is-dragging-card');
+
+            if (navigator.vibrate) {
+                try { navigator.vibrate(15); } catch {}
+            }
+
+            autoScrollRaf = requestAnimationFrame(runAutoScroll);
+        };
+
+        const finishDrag = (commit) => {
+            if (!dragState) return;
+            window.clearTimeout(dragState.pressTimer);
+            stopAutoScroll();
+
+            const { active, card, ghost, lastX, lastY } = dragState;
+            dragState = null;
+
+            card.classList.remove('is-dragging');
+            document.body.classList.remove('is-dragging-card');
+            ghost?.remove();
+
+            if (active && commit) {
+                const target = updateDropHighlight(lastX, lastY);
+                if (target?.type === 'featured') {
+                    selectFeaturedArticle(card.dataset.articleId, card.dataset.title, card.dataset.image);
+                } else if (target?.type === 'section') {
+                    moveCardToZone(card, target.zone, target.targetCard, card.dataset.articleId);
+                }
+            }
+
+            clearDropHighlights();
+        };
+
+        document.addEventListener('pointerdown', (event) => {
+            if (event.target.closest('button, a, input, select, textarea')) return;
+
+            const card = event.target.closest('[data-article-card]');
+            if (!card) return;
+
+            const isMouse = event.pointerType === 'mouse';
+            if (isMouse && event.button !== 0) return;
+
+            const onHandle = Boolean(event.target.closest('[data-drag-handle]'));
+            if (!isMouse && onHandle) {
+                event.preventDefault();
+            }
+
+            dragState = {
+                card,
+                pointerId: event.pointerId,
+                isMouse,
+                onHandle,
+                active: false,
+                startX: event.clientX,
+                startY: event.clientY,
+                lastX: event.clientX,
+                lastY: event.clientY,
+                ghost: null,
+                offsetX: 0,
+                offsetY: 0,
+                pressTimer: null,
+            };
+
+            if (!isMouse && !onHandle) {
+                dragState.pressTimer = window.setTimeout(() => {
+                    activateDrag();
+                }, 180);
+            }
         });
 
-        document.querySelectorAll('[data-assign-article]').forEach((select) => {
-            select.addEventListener('change', () => {
-                const zone = dropZones.find((item) => item.dataset.sectionId === select.value);
-                const card = select.closest('[data-article-card]');
+        document.addEventListener('pointermove', (event) => {
+            if (!dragState || event.pointerId !== dragState.pointerId) return;
 
-                if (!zone || !card) return;
+            dragState.lastX = event.clientX;
+            dragState.lastY = event.clientY;
 
-                moveCardToZone(card, zone, null, card.dataset.articleId);
-                select.value = '';
-            });
+            const dist = Math.hypot(event.clientX - dragState.startX, event.clientY - dragState.startY);
+
+            if (!dragState.active) {
+                if (dragState.isMouse || dragState.onHandle) {
+                    if (dist > 5) activateDrag();
+                } else if (dist > 10) {
+                    finishDrag(false);
+                    return;
+                }
+            }
+
+            if (dragState.active && dragState.ghost) {
+                event.preventDefault();
+                dragState.ghost.style.left = `${event.clientX - dragState.offsetX}px`;
+                dragState.ghost.style.top = `${event.clientY - dragState.offsetY}px`;
+                updateDropHighlight(event.clientX, event.clientY);
+            }
+        }, { passive: false });
+
+        document.addEventListener('pointerup', (event) => {
+            if (!dragState || event.pointerId !== dragState.pointerId) return;
+            finishDrag(true);
+        });
+
+        document.addEventListener('pointercancel', (event) => {
+            if (!dragState || event.pointerId !== dragState.pointerId) return;
+            finishDrag(false);
         });
 
         document.addEventListener('click', (event) => {
@@ -230,32 +384,15 @@ document.addEventListener('DOMContentLoaded', () => {
             updateDropHint(zone);
         });
 
-        dropZones.forEach((zone) => {
-            zone.addEventListener('dragover', (event) => {
-                event.preventDefault();
-                event.dataTransfer.dropEffect = 'move';
-                zone.classList.add('is-drag-over');
-            });
-
-            zone.addEventListener('dragleave', (event) => {
-                if (!zone.contains(event.relatedTarget)) zone.classList.remove('is-drag-over');
-            });
-
-            zone.addEventListener('drop', (event) => {
-                event.preventDefault();
-                zone.classList.remove('is-drag-over');
-
-                const articleId = event.dataTransfer.getData('text/plain');
-                if (!draggedCard || !articleId) return;
-
-                const targetCard = event.target.closest('[data-article-card]');
-                moveCardToZone(draggedCard, zone, targetCard, articleId);
-            });
-        });
-
         function moveCardToZone(card, zone, targetCard = null, articleId = card.dataset.articleId) {
-            if (articleId === featuredTarget.dataset.articleId) {
+            if (String(articleId) === String(featuredTarget.dataset.articleId)) {
                 organizationStatus.textContent = 'La noticia principal aparece arriba y no se repite en una sección.';
+                NiceAlert.toast({
+                    title: 'Noticia principal',
+                    text: 'La noticia principal aparece arriba y no se repite en una sección.',
+                    icon: 'info',
+                    duration: 3000,
+                });
                 return;
             }
 
@@ -274,32 +411,34 @@ document.addEventListener('DOMContentLoaded', () => {
 
             if (fromLibrary) {
                 cardToMove.classList.remove('library-card', 'is-dragging');
-                cardToMove.querySelector('[data-assign-article]')?.remove();
-                const removeButton = document.createElement('button');
-                removeButton.className = 'section-remove';
-                removeButton.type = 'button';
-                removeButton.dataset.removeFromSection = '';
-                removeButton.setAttribute('aria-label', `Quitar ${card.dataset.title} de esta sección`);
-                removeButton.title = 'Quitar de esta sección';
+                const actionsWrap = cardToMove.querySelector('.organize-card-actions') || cardToMove;
+                if (!actionsWrap.querySelector('[data-remove-from-section]')) {
+                    const removeButton = document.createElement('button');
+                    removeButton.className = 'section-remove';
+                    removeButton.type = 'button';
+                    removeButton.dataset.removeFromSection = '';
+                    removeButton.setAttribute('aria-label', `Quitar ${card.dataset.title} de esta sección`);
+                    removeButton.title = 'Quitar de esta sección';
 
-                const removeIcon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-                removeIcon.setAttribute('width', '15');
-                removeIcon.setAttribute('height', '15');
-                removeIcon.setAttribute('viewBox', '0 0 24 24');
-                removeIcon.setAttribute('fill', 'none');
-                removeIcon.setAttribute('stroke', 'currentColor');
-                removeIcon.setAttribute('stroke-width', '1.7');
-                removeIcon.setAttribute('stroke-linecap', 'round');
-                removeIcon.setAttribute('stroke-linejoin', 'round');
-                removeIcon.setAttribute('aria-hidden', 'true');
+                    const removeIcon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+                    removeIcon.setAttribute('width', '15');
+                    removeIcon.setAttribute('height', '15');
+                    removeIcon.setAttribute('viewBox', '0 0 24 24');
+                    removeIcon.setAttribute('fill', 'none');
+                    removeIcon.setAttribute('stroke', 'currentColor');
+                    removeIcon.setAttribute('stroke-width', '1.7');
+                    removeIcon.setAttribute('stroke-linecap', 'round');
+                    removeIcon.setAttribute('stroke-linejoin', 'round');
+                    removeIcon.setAttribute('aria-hidden', 'true');
 
-                const firstLine = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-                firstLine.setAttribute('d', 'm18 6-12 12');
-                const secondLine = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-                secondLine.setAttribute('d', 'm6 6 12 12');
-                removeIcon.append(firstLine, secondLine);
-                removeButton.append(removeIcon);
-                cardToMove.append(removeButton);
+                    const firstLine = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+                    firstLine.setAttribute('d', 'm18 6-12 12');
+                    const secondLine = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+                    secondLine.setAttribute('d', 'm6 6 12 12');
+                    removeIcon.append(firstLine, secondLine);
+                    removeButton.append(removeIcon);
+                    actionsWrap.append(removeButton);
+                }
             }
 
             dropZones.forEach(updateDropHint);
@@ -315,11 +454,14 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         function selectFeaturedArticle(articleId, articleTitle, articleImage) {
-            const sourceCard = document.querySelector(`[data-article-library] [data-article-id="${articleId}"]`);
+            const cleanId = String(articleId || '').trim();
+            if (!/^\d+$/.test(cleanId)) return;
+
+            const sourceCard = document.querySelector(`[data-article-library] [data-article-id="${cleanId}"]`);
             const title = articleTitle || sourceCard?.dataset.title || 'Noticia seleccionada';
             const imageUrl = articleImage ?? sourceCard?.dataset.image ?? '';
 
-            featuredTarget.dataset.articleId = articleId;
+            featuredTarget.dataset.articleId = cleanId;
             if (imageUrl) {
                 featuredImage.src = imageUrl;
                 featuredImage.hidden = false;
@@ -342,7 +484,7 @@ document.addEventListener('DOMContentLoaded', () => {
             featuredCopy.replaceChildren(state, heading, label);
 
             document.querySelectorAll('[data-feature-for]').forEach((control) => {
-                const selected = control.dataset.featureFor === articleId;
+                const selected = control.dataset.featureFor === cleanId;
                 const controlTitle = control.closest('[data-article-card]')?.dataset.title || 'noticia';
                 control.classList.toggle('is-featured', selected);
                 control.setAttribute('aria-pressed', String(selected));
@@ -352,7 +494,7 @@ document.addEventListener('DOMContentLoaded', () => {
             });
 
             dropZones.forEach((zone) => {
-                const assignedArticle = zone.querySelector(`[data-article-id="${articleId}"]`);
+                const assignedArticle = zone.querySelector(`[data-article-id="${cleanId}"]`);
                 if (assignedArticle) assignedArticle.remove();
                 updateDropHint(zone);
             });
@@ -360,14 +502,18 @@ document.addEventListener('DOMContentLoaded', () => {
 
         function setFeaturedFromButton(button) {
             const card = button.closest('[data-article-card]');
-
             selectFeaturedArticle(button.dataset.featureFor, card?.dataset.title, card?.dataset.image);
         }
 
         organizationSave.addEventListener('click', async () => {
+            const rawFeaturedId = featuredTarget.dataset.articleId;
+            const parsedFeaturedId = rawFeaturedId && /^\d+$/.test(rawFeaturedId) ? Number(rawFeaturedId) : null;
+
             const sections = dropZones.map((zone) => ({
                 id: Number(zone.dataset.sectionId),
-                articles: [...zone.querySelectorAll('[data-article-card]')].map((card) => Number(card.dataset.articleId)),
+                articles: [...zone.querySelectorAll('[data-article-card]')]
+                    .map((card) => Number(card.dataset.articleId))
+                    .filter((id) => !Number.isNaN(id) && id !== parsedFeaturedId),
             }));
 
             organizationSave.disabled = true;
@@ -383,12 +529,15 @@ document.addEventListener('DOMContentLoaded', () => {
                     },
                     body: JSON.stringify({
                         sections,
-                        featured_article_id: featuredTarget.dataset.articleId || null,
+                        featured_article_id: parsedFeaturedId,
                     }),
                 });
                 const result = await response.json();
 
-                if (!response.ok) throw new Error(result.message || 'No se pudo guardar la portada.');
+                if (!response.ok) {
+                    const firstError = result?.errors ? Object.values(result.errors).flat()[0] : null;
+                    throw new Error(firstError || result.message || 'No se pudo guardar la portada.');
+                }
 
                 organizationStatus.textContent = result.message;
                 organizationStatus.classList.remove('is-error');
@@ -755,5 +904,33 @@ document.addEventListener('DOMContentLoaded', () => {
         };
         syncVideoPanels();
         select?.addEventListener('change', syncVideoPanels);
+    }
+
+    const adminShell = document.querySelector('[data-admin-shell]');
+    const sidebarToggle = document.querySelector('[data-sidebar-toggle]');
+    if (adminShell && sidebarToggle) {
+        const storageKey = 'click21_admin_sidebar_collapsed';
+        const applyState = (collapsed) => {
+            adminShell.classList.toggle('is-sidebar-collapsed', collapsed);
+            sidebarToggle.setAttribute('aria-expanded', String(!collapsed));
+            sidebarToggle.setAttribute('aria-label', collapsed ? 'Expandir menú' : 'Colapsar menú');
+            sidebarToggle.title = collapsed ? 'Expandir menú' : 'Colapsar menú';
+        };
+
+        try {
+            applyState(window.localStorage.getItem(storageKey) === '1');
+        } catch {
+            applyState(false);
+        }
+
+        sidebarToggle.addEventListener('click', () => {
+            const nextCollapsed = !adminShell.classList.contains('is-sidebar-collapsed');
+            applyState(nextCollapsed);
+            try {
+                window.localStorage.setItem(storageKey, nextCollapsed ? '1' : '0');
+            } catch {
+                // Ignore storage restrictions.
+            }
+        });
     }
 });
