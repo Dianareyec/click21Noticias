@@ -1,0 +1,51 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Facades\Storage;
+
+class SectionBanner extends Model
+{
+    public const PLACEMENTS = [
+        'section_grid' => 'Dentro del grid de una sección',
+        'full_width' => 'Banner de ancho completo (después de Más noticias)',
+    ];
+
+    protected $fillable = [
+        'homepage_section_id',
+        'placement',
+        'title',
+        'image_path',
+        'target_url',
+        'position',
+        'is_active',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'position' => 'integer',
+            'is_active' => 'boolean',
+        ];
+    }
+
+    public function section(): BelongsTo
+    {
+        return $this->belongsTo(HomepageSection::class, 'homepage_section_id');
+    }
+
+    public function getImageUrlAttribute(): ?string
+    {
+        if (! $this->image_path) {
+            return null;
+        }
+
+        if (str_starts_with($this->image_path, 'https://') || str_starts_with($this->image_path, 'http://')) {
+            return $this->image_path;
+        }
+
+        return Storage::disk('public')->url($this->image_path);
+    }
+}

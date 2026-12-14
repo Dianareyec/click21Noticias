@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Models\Article;
 use App\Models\Category;
 use App\Models\HomepageSection;
+use App\Models\SectionBanner;
 use Illuminate\Database\Seeder;
 
 class NewsroomSeeder extends Seeder
@@ -233,6 +234,52 @@ class NewsroomSeeder extends Seeder
                 $this->addArticleToSection($article, HomepageSection::where('slug', 'cultura-y-sabores')->firstOrFail());
             }
         }
+
+        $ciudadSection = HomepageSection::where('slug', 'portada-ciudad')->first();
+        if ($ciudadSection) {
+            SectionBanner::firstOrCreate(
+                [
+                    'homepage_section_id' => $ciudadSection->id,
+                    'title' => 'Café del Centro · Desayunos y pan artesanal',
+                ],
+                [
+                    'image_path' => 'https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&w=1200&q=85',
+                    'target_url' => 'https://click21.test',
+                    'position' => 2,
+                    'is_active' => true,
+                ],
+            );
+        }
+
+        $culturaSection = HomepageSection::where('slug', 'cultura-y-sabores')->first();
+        if ($culturaSection) {
+            SectionBanner::firstOrCreate(
+                [
+                    'homepage_section_id' => $culturaSection->id,
+                    'title' => 'Librería Barrio · Lecturas independientes',
+                ],
+                [
+                    'image_path' => 'https://images.unsplash.com/photo-1521587760476-6c12a4b040da?auto=format&fit=crop&w=1200&q=85',
+                    'target_url' => 'https://click21.test',
+                    'position' => 1,
+                    'is_active' => true,
+                ],
+            );
+        }
+
+        SectionBanner::firstOrCreate(
+            [
+                'placement' => 'full_width',
+                'title' => 'Festival Gastronómico de la Ciudad · Fin de semana',
+            ],
+            [
+                'homepage_section_id' => null,
+                'image_path' => 'https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=1600&q=85',
+                'target_url' => 'https://click21.test',
+                'position' => 0,
+                'is_active' => true,
+            ],
+        );
     }
 
     private function addArticleToSection(Article $article, HomepageSection $section): void

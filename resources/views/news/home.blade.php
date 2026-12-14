@@ -79,15 +79,40 @@
     </section>
 
     @foreach($sections as $section)
-        @if($section->articles->isNotEmpty())
+        @php
+            $sectionItems = collect()
+                ->concat($section->articles->map(fn ($article) => ['type' => 'article', 'position' => (int) ($article->pivot->position ?? 0), 'model' => $article]))
+                ->concat($section->banners->map(fn ($banner) => ['type' => 'banner', 'position' => (int) $banner->position, 'model' => $banner]))
+                ->sortBy('position')
+                ->values();
+            $gridType = $section->grid_type ?: 'standard';
+        @endphp
+        @if($sectionItems->isNotEmpty())
             <section class="channel-section site-wrap" aria-labelledby="section-{{ $section->id }}">
                 <div class="section-title-row" data-reveal="up">
                     <div><span class="eyebrow">EN LA COMUNIDAD</span><h2 id="section-{{ $section->id }}">{{ $section->name }}</h2></div>
                     <a class="text-link" href="{{ route('news.search') }}">Descubrir más @include('components.icon', ['name' => 'arrow-right', 'size' => 15])</a>
                 </div>
-                <div class="story-grid story-grid-three">
-                    @foreach($section->articles as $card)
-                        @include('news.partials.article-card', ['card' => $card])
+                <div class="story-grid story-grid-{{ $gridType }}">
+                    @foreach($sectionItems as $item)
+                        @if($item['type'] === 'banner')
+                            @php $banner = $item['model']; @endphp
+                            <aside class="banner-slot" aria-label="Anuncio: {{ $banner->title }}" data-reveal="up">
+                                <span class="banner-label">PUBLICIDAD LOCAL</span>
+                                @if($banner->target_url)
+                                    <a class="banner-slot-media" href="{{ $banner->target_url }}" target="_blank" rel="noopener noreferrer sponsored">
+                                        <img src="{{ $banner->image_url }}" alt="{{ $banner->title }}" loading="lazy">
+                                    </a>
+                                @else
+                                    <div class="banner-slot-media">
+                                        <img src="{{ $banner->image_url }}" alt="{{ $banner->title }}" loading="lazy">
+                                    </div>
+                                @endif
+                                <strong class="banner-slot-title">{{ $banner->title }}</strong>
+                            </aside>
+                        @else
+                            @include('news.partials.article-card', ['card' => $item['model']])
+                        @endif
                     @endforeach
                 </div>
             </section>
@@ -153,4 +178,33 @@
             <a class="button button-dark" href="#footer-newsletter-title">Apuntarme al boletín @include('components.icon', ['name' => 'arrow-right', 'size' => 16])</a>
         </div>
     </section>
+
+    @if($moreNews->isNotEmpty())
+        <section class="channel-section site-wrap" aria-labelledby="more-news-title">
+            <div class="section-title-row" data-reveal="up">
+                <div><span class="eyebrow">SIGUE LEYENDO</span><h2 id="more-news-title">Más noticias</h2></div>
+                <a class="text-link" href="{{ route('news.search') }}">Explorar archivo @include('components.icon', ['name' => 'arrow-right', 'size' => 15])</a>
+            </div>
+            <div class="story-grid story-grid-three">
+                @foreach($moreNews as $card)
+                    @include('news.partials.article-card', ['card' => $card])
+                @endforeach
+            </div>
+        </section>
+    @endif
+
+    @foreach($fullWidthBanners as $fullBanner)
+        <aside class="full-banner-band site-wrap" aria-label="Anuncio: {{ $fullBanner->title }}" data-reveal="up">
+            <span class="banner-label">PUBLICIDAD LOCAL · {{ $fullBanner->title }}</span>
+            @if($fullBanner->target_url)
+                <a class="full-banner-media" href="{{ $fullBanner->target_url }}" target="_blank" rel="noopener noreferrer sponsored">
+                    <img src="{{ $fullBanner->image_url }}" alt="{{ $fullBanner->title }}" loading="lazy">
+                </a>
+            @else
+                <div class="full-banner-media">
+                    <img src="{{ $fullBanner->image_url }}" alt="{{ $fullBanner->title }}" loading="lazy">
+                </div>
+            @endif
+        </aside>
+    @endforeach
 @endsection

@@ -39,14 +39,62 @@
                 <section class="admin-panel section-drop-panel">
                     <header class="drop-panel-heading">
                         <span class="drag-symbol" aria-hidden="true">@include('components.icon', ['name' => 'grip', 'size' => 17])</span>
-                        <div><span class="eyebrow">SECCIÓN {{ str_pad((string) $loop->iteration, 2, '0', STR_PAD_LEFT) }} · {{ $section->is_active ? 'VISIBLE' : 'OCULTA' }}</span><h2>{{ $section->name }}</h2><p class="section-drop-description">Usa la estrella de una historia para moverla al espacio principal.</p></div>
-                        <span class="section-item-count" data-section-count="{{ $section->id }}">{{ $section->articles->count() }} historias</span>
+                        <div>
+                            <span class="eyebrow">SECCIÓN {{ str_pad((string) $loop->iteration, 2, '0', STR_PAD_LEFT) }} · {{ $section->is_active ? 'VISIBLE' : 'OCULTA' }}</span>
+                            <h2>{{ $section->name }}</h2>
+                            <p class="section-drop-description">Arrastra noticias o banners y elige el diseño del grid.</p>
+                        </div>
+                        <div class="section-grid-picker">
+                            <span class="section-item-count" data-section-count="{{ $section->id }}">{{ $section->articles->count() + $section->banners->count() }} elementos</span>
+                            <div class="grid-picker-group" role="radiogroup" aria-label="Tipo de grid para {{ $section->name }}">
+                                @foreach($gridTypes as $value => $label)
+                                    @php $isSelected = ($section->grid_type ?: 'standard') === $value; @endphp
+                                    <label class="grid-option">
+                                        <input
+                                            type="radio"
+                                            class="sr-only"
+                                            name="grid_type_{{ $section->id }}"
+                                            value="{{ $value }}"
+                                            data-section-grid="{{ $section->id }}"
+                                            @checked($isSelected)
+                                        >
+                                        <span class="grid-option-box">
+                                            <span class="grid-preview grid-preview-{{ $value }}" aria-hidden="true">
+                                                @if($value === 'standard')
+                                                    <i></i><i></i><i></i>
+                                                @elseif($value === 'masonry')
+                                                    <i class="tall"></i><i></i><i class="tall"></i><i></i>
+                                                @elseif($value === 'bento')
+                                                    <i class="hero"></i><i></i><i></i><i class="wide"></i>
+                                                @elseif($value === 'asymmetric')
+                                                    <i class="left"></i><i class="right"></i><i></i><i></i><i></i>
+                                                @elseif($value === 'broken')
+                                                    <i class="b1"></i><i class="b2"></i><i class="b3"></i>
+                                                @endif
+                                            </span>
+                                            <span class="grid-option-label">{{ $value === 'standard' ? 'Clásico' : $label }}</span>
+                                        </span>
+                                    </label>
+                                @endforeach
+                            </div>
+                        </div>
                     </header>
-                    <div class="drop-zone" data-section-dropzone data-section-id="{{ $section->id }}" aria-label="Historias de {{ $section->name }}">
-                        @foreach($section->articles as $article)
-                            @include('admin.partials.organize-card', ['article' => $article])
+                    @php
+                        $sectionItems = collect()
+                            ->concat($section->articles->map(fn ($article) => ['type' => 'article', 'position' => (int) ($article->pivot->position ?? 0), 'model' => $article]))
+                            ->concat($section->banners->map(fn ($banner) => ['type' => 'banner', 'position' => (int) $banner->position, 'model' => $banner]))
+                            ->sortBy('position')
+                            ->values();
+                    @endphp
+                    <div class="drop-zone" data-section-dropzone data-section-id="{{ $section->id }}" aria-label="Elementos de {{ $section->name }}">
+                        @foreach($sectionItems as $item)
+                            @if($item['type'] === 'banner')
+                                @include('admin.partials.organize-banner-card', ['banner' => $item['model']])
+                            @else
+                                @include('admin.partials.organize-card', ['article' => $item['model']])
+                            @endif
                         @endforeach
-                        <p class="drop-hint" data-drop-hint @if($section->articles->isNotEmpty()) hidden @endif>Suelta una noticia aquí para añadirla a esta sección.</p>
+                        <p class="drop-hint" data-drop-hint @if($sectionItems->isNotEmpty()) hidden @endif>Suelta una noticia o banner aquí para añadirlo a esta sección.</p>
                     </div>
                 </section>
             @empty
@@ -74,6 +122,11 @@
                         <p class="empty-note">Aún no hay secciones. Crea la primera con el formulario de arriba.</p>
                     @endforelse
                 </div>
+            </section>
+
+            <section class="admin-panel section-manager">
+                <div class="panel-heading"><div><span class="eyebrow">PATROCINIOS LOCALES</span><h2>Anuncios tipo banner</h2></div><a class="text-link" href="{{ route('admin.banners.index') }}">Administrar banners @include('components.icon', ['name' => 'arrow-right', 'size' => 15])</a></div>
+                <p>Sube, edita, activa o ubica banners publicitarios dentro del esquema del grid desde el módulo de Banners.</p>
             </section>
         </div>
 

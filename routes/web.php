@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\BannerController;
 use App\Http\Controllers\Admin\NewsletterSubscriberController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\AdminController;
@@ -51,6 +52,14 @@ Route::middleware('auth')->prefix('admin')->name('admin.')->group(function () {
         Route::post('/secciones', [AdminController::class, 'storeSection'])->name('sections.store');
         Route::put('/secciones/{section}', [AdminController::class, 'updateSection'])->name('sections.update');
         Route::delete('/secciones/{section}', [AdminController::class, 'destroySection'])->name('sections.destroy');
+        Route::get('/banners', [BannerController::class, 'index'])->name('banners.index');
+        Route::get('/banners/crear', [BannerController::class, 'create'])->name('banners.create');
+        Route::post('/banners', [BannerController::class, 'store'])->name('banners.store');
+        Route::get('/banners/{banner}/editar', [BannerController::class, 'edit'])->name('banners.edit');
+        Route::put('/banners/{banner}', [BannerController::class, 'update'])->name('banners.update');
+        Route::patch('/banners/{banner}/estatus', [BannerController::class, 'toggleStatus'])->name('banners.status');
+        Route::post('/banners/posiciones', [BannerController::class, 'savePositions'])->name('banners.positions');
+        Route::delete('/banners/{banner}', [BannerController::class, 'destroy'])->name('banners.destroy');
         Route::put('/categorias/{category}', [AdminController::class, 'updateCategory'])->name('categories.update');
         Route::delete('/categorias/{category}', [AdminController::class, 'destroyCategory'])->name('categories.destroy');
     });

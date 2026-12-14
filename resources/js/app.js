@@ -284,8 +284,19 @@ document.addEventListener('DOMContentLoaded', () => {
 
             if (active && commit) {
                 const target = updateDropHighlight(lastX, lastY);
+                const isBanner = card.dataset.itemType === 'banner';
+
                 if (target?.type === 'featured') {
-                    selectFeaturedArticle(card.dataset.articleId, card.dataset.title, card.dataset.image);
+                    if (isBanner) {
+                        NiceAlert.toast({
+                            title: 'Espacio exclusivo para noticias',
+                            text: 'Los banners publicitarios solo se acomodan dentro de las secciones.',
+                            icon: 'info',
+                            duration: 3000,
+                        });
+                    } else {
+                        selectFeaturedArticle(card.dataset.articleId, card.dataset.title, card.dataset.image);
+                    }
                 } else if (target?.type === 'section') {
                     moveCardToZone(card, target.zone, target.targetCard, card.dataset.articleId);
                 }
@@ -385,7 +396,9 @@ document.addEventListener('DOMContentLoaded', () => {
         });
 
         function moveCardToZone(card, zone, targetCard = null, articleId = card.dataset.articleId) {
-            if (String(articleId) === String(featuredTarget.dataset.articleId)) {
+            const isBanner = card.dataset.itemType === 'banner';
+
+            if (!isBanner && String(articleId) === String(featuredTarget.dataset.articleId)) {
                 organizationStatus.textContent = 'La noticia principal aparece arriba y no se repite en una sección.';
                 NiceAlert.toast({
                     title: 'Noticia principal',
@@ -399,9 +412,11 @@ document.addEventListener('DOMContentLoaded', () => {
             const fromLibrary = Boolean(card.closest('[data-article-library]'));
             const cardToMove = fromLibrary ? card.cloneNode(true) : card;
 
-            document.querySelectorAll(`[data-section-dropzone] [data-article-id="${articleId}"]`).forEach((existingCard) => {
-                if (existingCard !== cardToMove) existingCard.remove();
-            });
+            if (!isBanner) {
+                document.querySelectorAll(`[data-section-dropzone] [data-article-id="${articleId}"]`).forEach((existingCard) => {
+                    if (existingCard !== cardToMove) existingCard.remove();
+                });
+            }
 
             if (targetCard && targetCard !== cardToMove && targetCard.parentElement === zone) {
                 zone.insertBefore(cardToMove, targetCard);
@@ -450,7 +465,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
             const count = zone.querySelectorAll('[data-article-card]').length;
             const countLabel = document.querySelector(`[data-section-count="${zone.dataset.sectionId}"]`);
-            if (countLabel) countLabel.textContent = `${count} ${count === 1 ? 'historia' : 'historias'}`;
+            if (countLabel) countLabel.textContent = `${count} ${count === 1 ? 'elemento' : 'elementos'}`;
         }
 
         function selectFeaturedArticle(articleId, articleTitle, articleImage) {
@@ -509,12 +524,37 @@ document.addEventListener('DOMContentLoaded', () => {
             const rawFeaturedId = featuredTarget.dataset.articleId;
             const parsedFeaturedId = rawFeaturedId && /^\d+$/.test(rawFeaturedId) ? Number(rawFeaturedId) : null;
 
-            const sections = dropZones.map((zone) => ({
-                id: Number(zone.dataset.sectionId),
-                articles: [...zone.querySelectorAll('[data-article-card]')]
-                    .map((card) => Number(card.dataset.articleId))
-                    .filter((id) => !Number.isNaN(id) && id !== parsedFeaturedId),
-            }));
+            const sections = dropZones.map((zone) => {
+                const sectionId = Number(zone.dataset.sectionId);
+                const gridInput = document.querySelector(`[data-section-grid="${sectionId}"]:checked`);
+                const cards = [...zone.querySelectorAll('[data-article-card]')];
+
+                const items = [];
+                const articles = [];
+
+                cards.forEach((card) => {
+                    if (card.dataset.itemType === 'banner') {
+                        const bannerId = Number(card.dataset.bannerId);
+                        if (!Number.isNaN(bannerId)) {
+                            items.push({ type: 'banner', id: bannerId });
+                        }
+                        return;
+                    }
+
+                    const articleId = Number(card.dataset.articleId);
+                    if (!Number.isNaN(articleId) && articleId !== parsedFeaturedId) {
+                        articles.push(articleId);
+                        items.push({ type: 'article', id: articleId });
+                    }
+                });
+
+                return {
+                    id: sectionId,
+                    grid_type: gridInput?.value || 'standard',
+                    articles,
+                    items,
+                };
+            });
 
             organizationSave.disabled = true;
             organizationStatus.textContent = 'Guardando los cambios…';
@@ -930,6 +970,221 @@ document.addEventListener('DOMContentLoaded', () => {
                 window.localStorage.setItem(storageKey, nextCollapsed ? '1' : '0');
             } catch {
                 // Ignore storage restrictions.
+            }
+        });
+    }
+
+    const placementSelect = document.querySelector('[data-banner-placement-select]');
+    const sectionWrap = document.querySelector('[data-banner-section-wrap]');
+    if (placementSelect && sectionWrap) {
+        const syncSectionWrap = () => {
+            sectionWrap.hidden = placementSelect.value === 'full_width';
+        };
+        syncSectionWrap();
+        placementSelect.addEventListener('change', syncSectionWrap);
+    }
+
+    const saveBannerGridBtn = document.querySelector('[data-save-banner-grid]');
+    const schematicZones = [...document.querySelectorAll('[data-banner-schematic-zone]')];
+    if (saveBannerGridBtn && schematicZones.length > 0) {
+        let sDrag = null;
+        let sRaf = null;
+
+        const stopSRaf = () => {
+            if (sRaf) {
+                cancelAnimationFrame(sRaf);
+                sRaf = null;
+            }
+        };
+
+        const clearSchematicHighlights = () => {
+            schematicZones.forEach((zone) => zone.classList.remove('is-drag-over'));
+        };
+
+        const placeTileAtPoint = (clientX, clientY) => {
+            if (!sDrag || !sDrag.active) return;
+
+            const hit = document.elementFromPoint(clientX, clientY);
+            if (!hit) return;
+
+            const zone = hit.closest('[data-banner-schematic-zone]');
+            clearSchematicHighlights();
+            if (!zone) return;
+
+            zone.classList.add('is-drag-over');
+            const hint = zone.querySelector('.drop-hint');
+            if (hint) hint.hidden = true;
+
+            const hoveredTile = hit.closest('[data-schematic-item]');
+            if (hoveredTile && hoveredTile !== sDrag.tile && hoveredTile.parentElement === zone) {
+                const rect = hoveredTile.getBoundingClientRect();
+                const after = (clientY - rect.top) > rect.height * 0.55 || (clientX - rect.left) > rect.width * 0.6;
+                if (after) {
+                    zone.insertBefore(sDrag.tile, hoveredTile.nextSibling);
+                } else {
+                    zone.insertBefore(sDrag.tile, hoveredTile);
+                }
+            } else if (!hoveredTile && sDrag.tile.parentElement !== zone) {
+                zone.append(sDrag.tile);
+            }
+        };
+
+        const runSRaf = () => {
+            if (!sDrag || !sDrag.active) {
+                sRaf = null;
+                return;
+            }
+            const edge = 96;
+            const y = sDrag.lastY;
+            const vh = window.innerHeight;
+            if (y < edge) {
+                window.scrollBy(0, -Math.min(18, Math.max(4, Math.ceil((edge - y) / 5))));
+            } else if (y > vh - edge) {
+                window.scrollBy(0, Math.min(18, Math.max(4, Math.ceil((y - (vh - edge)) / 5))));
+            }
+            placeTileAtPoint(sDrag.lastX, sDrag.lastY);
+            sRaf = requestAnimationFrame(runSRaf);
+        };
+
+        const activateSchematicDrag = () => {
+            if (!sDrag || sDrag.active) return;
+            sDrag.active = true;
+            const { tile, startX, startY } = sDrag;
+            const rect = tile.getBoundingClientRect();
+
+            sDrag.offsetX = startX - rect.left;
+            sDrag.offsetY = startY - rect.top;
+
+            const ghost = tile.cloneNode(true);
+            ghost.classList.add('drag-ghost', 'schematic-ghost');
+            ghost.style.width = `${rect.width}px`;
+            ghost.style.height = `${rect.height}px`;
+            ghost.style.left = `${rect.left}px`;
+            ghost.style.top = `${rect.top}px`;
+            document.body.append(ghost);
+
+            sDrag.ghost = ghost;
+            tile.classList.add('is-dragging');
+            document.body.classList.add('is-dragging-card');
+
+            if (navigator.vibrate) {
+                try { navigator.vibrate(15); } catch {}
+            }
+
+            sRaf = requestAnimationFrame(runSRaf);
+        };
+
+        const finishSchematicDrag = () => {
+            if (!sDrag) return;
+            window.clearTimeout(sDrag.pressTimer);
+            stopSRaf();
+
+            const { tile, ghost } = sDrag;
+            sDrag = null;
+
+            tile.classList.remove('is-dragging');
+            document.body.classList.remove('is-dragging-card');
+            ghost?.remove();
+            clearSchematicHighlights();
+        };
+
+        document.addEventListener('pointerdown', (event) => {
+            if (event.target.closest('button, a, input, select, textarea')) return;
+            const tile = event.target.closest('[data-schematic-item]');
+            if (!tile) return;
+
+            const isMouse = event.pointerType === 'mouse';
+            if (isMouse && event.button !== 0) return;
+
+            const onHandle = Boolean(event.target.closest('[data-schematic-handle]'));
+            if (!isMouse && onHandle) event.preventDefault();
+
+            sDrag = {
+                tile,
+                pointerId: event.pointerId,
+                isMouse,
+                onHandle,
+                active: false,
+                startX: event.clientX,
+                startY: event.clientY,
+                lastX: event.clientX,
+                lastY: event.clientY,
+                offsetX: 0,
+                offsetY: 0,
+                ghost: null,
+                pressTimer: null,
+            };
+
+            if (!isMouse && !onHandle) {
+                sDrag.pressTimer = window.setTimeout(activateSchematicDrag, 180);
+            }
+        });
+
+        window.addEventListener('pointermove', (event) => {
+            if (!sDrag || event.pointerId !== sDrag.pointerId) return;
+            sDrag.lastX = event.clientX;
+            sDrag.lastY = event.clientY;
+            const dist = Math.hypot(event.clientX - sDrag.startX, event.clientY - sDrag.startY);
+
+            if (!sDrag.active) {
+                if (sDrag.isMouse || sDrag.onHandle) {
+                    if (dist > 5) activateSchematicDrag();
+                } else if (dist > 10) {
+                    finishSchematicDrag();
+                    return;
+                }
+            }
+
+            if (sDrag.active && sDrag.ghost) {
+                event.preventDefault();
+                sDrag.ghost.style.left = `${event.clientX - sDrag.offsetX}px`;
+                sDrag.ghost.style.top = `${event.clientY - sDrag.offsetY}px`;
+                placeTileAtPoint(event.clientX, event.clientY);
+            }
+        }, { passive: false });
+
+        window.addEventListener('pointerup', (event) => {
+            if (!sDrag || event.pointerId !== sDrag.pointerId) return;
+            finishSchematicDrag();
+        });
+
+        window.addEventListener('pointercancel', (event) => {
+            if (!sDrag || event.pointerId !== sDrag.pointerId) return;
+            finishSchematicDrag();
+        });
+
+        window.addEventListener('blur', finishSchematicDrag);
+        document.addEventListener('keydown', (event) => {
+            if (event.key === 'Escape') finishSchematicDrag();
+        });
+
+        saveBannerGridBtn.addEventListener('click', async () => {
+            const sections = schematicZones.map((zone) => ({
+                id: Number(zone.dataset.sectionId),
+                items: [...zone.querySelectorAll('[data-schematic-item]')].map((item) => ({
+                    type: item.dataset.itemType,
+                    id: Number(item.dataset.itemId),
+                })),
+            }));
+
+            saveBannerGridBtn.disabled = true;
+            try {
+                const response = await fetch(saveBannerGridBtn.dataset.endpoint, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                        Accept: 'application/json',
+                    },
+                    body: JSON.stringify({ sections }),
+                });
+                const result = await response.json();
+                if (!response.ok) throw new Error(result?.message || 'No se pudieron guardar las posiciones.');
+                NiceAlert.toast({ title: 'Posiciones guardadas', text: result.message, icon: 'success', duration: 3000 });
+            } catch (error) {
+                NiceAlert.toast({ title: 'No se pudo guardar', text: error.message, icon: 'error', duration: 4000 });
+            } finally {
+                saveBannerGridBtn.disabled = false;
             }
         });
     }

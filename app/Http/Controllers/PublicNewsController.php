@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Article;
 use App\Models\Category;
 use App\Models\HomepageSection;
+use App\Models\SectionBanner;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -24,18 +25,25 @@ class PublicNewsController extends Controller
             ->where('slug', '!=', 'en-portada')
             ->orderBy('position')
             ->orderBy('id')
-            ->with(['articles' => fn ($query) => $query->published()
-                ->where('articles.is_featured', false)
-                ->with('category')
-                ->limit(4)])
+            ->with([
+                'articles' => fn ($query) => $query->published()
+                    ->where('articles.is_featured', false)
+                    ->with('category')
+                    ->limit(8),
+                'banners' => fn ($query) => $query
+                    ->where('placement', 'section_grid')
+                    ->where('is_active', true),
+            ])
             ->get();
 
         $recentArticles = Article::published()
             ->with(['category', 'author'])
             ->when($featured, fn ($query) => $query->whereKeyNot($featured->id))
             ->latest('published_at')
-            ->limit(6)
+            ->limit(9)
             ->get();
+
+        $moreNews = $recentArticles->slice(3)->values();
 
         $categories = Category::query()
             ->where('is_active', true)
@@ -50,7 +58,22 @@ class PublicNewsController extends Controller
             ->limit(3)
             ->get();
 
-        return view('news.home', compact('featured', 'sections', 'recentArticles', 'categories', 'reportajes'));
+        $fullWidthBanners = SectionBanner::query()
+            ->where('placement', 'full_width')
+            ->where('is_active', true)
+            ->orderBy('position')
+            ->orderBy('id')
+            ->get();
+
+        return view('news.home', compact(
+            'featured',
+            'sections',
+            'recentArticles',
+            'moreNews',
+            'categories',
+            'reportajes',
+            'fullWidthBanners',
+        ));
     }
 
     public function reportajes(): View

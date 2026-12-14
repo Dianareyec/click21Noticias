@@ -6,6 +6,7 @@ use App\Models\Article;
 use App\Models\Category;
 use App\Models\HomepageSection;
 use App\Models\NewsletterSubscriber;
+use App\Models\SectionBanner;
 use App\Models\Tag;
 use App\Support\ArticleHtmlSanitizer;
 use Illuminate\Http\JsonResponse;
@@ -387,9 +388,12 @@ class AdminController extends Controller
     {
         $sections = HomepageSection::query()
             ->where('slug', '!=', 'en-portada')
-            ->with(['articles' => fn ($query) => $query->published()
-                ->where('articles.is_featured', false)
-                ->with('category')])
+            ->with([
+                'articles' => fn ($query) => $query->published()
+                    ->where('articles.is_featured', false)
+                    ->with('category'),
+                'banners',
+            ])
             ->orderBy('position')
             ->orderBy('id')
             ->get();
@@ -402,8 +406,9 @@ class AdminController extends Controller
             ->get();
 
         $featuredArticle = $articles->firstWhere('is_featured', true);
+        $gridTypes = HomepageSection::GRID_TYPES;
 
-        return view('admin.organize', compact('sections', 'categories', 'articles', 'featuredArticle'));
+        return view('admin.organize', compact('sections', 'categories', 'articles', 'featuredArticle', 'gridTypes'));
     }
 
     public function saveOrganization(Request $request): JsonResponse
@@ -411,8 +416,12 @@ class AdminController extends Controller
         $validated = $request->validate([
             'sections' => ['present', 'array'],
             'sections.*.id' => ['required', 'integer', 'distinct', 'exists:homepage_sections,id'],
+            'sections.*.grid_type' => ['nullable', Rule::in(array_keys(HomepageSection::GRID_TYPES))],
             'sections.*.articles' => ['present', 'array'],
             'sections.*.articles.*' => ['required', 'integer', 'exists:articles,id'],
+            'sections.*.items' => ['nullable', 'array'],
+            'sections.*.items.*.type' => ['required', Rule::in(['article', 'banner'])],
+            'sections.*.items.*.id' => ['required', 'integer'],
             'featured_article_id' => ['nullable', 'integer', 'exists:articles,id'],
         ]);
 
@@ -436,9 +445,22 @@ class AdminController extends Controller
                 ->values()
                 ->all();
 
+            $items = isset($section['items'])
+                ? collect($section['items'])
+                    ->map(fn (array $item) => [
+                        'type' => $item['type'],
+                        'id' => (int) $item['id'],
+                    ])
+                    ->reject(fn (array $item) => $item['type'] === 'article' && $featuredId && $item['id'] === $featuredId)
+                    ->values()
+                    ->all()
+                : collect($articles)->map(fn (int $id) => ['type' => 'article', 'id' => $id])->all();
+
             return [
                 'id' => (int) $section['id'],
+                'grid_type' => $section['grid_type'] ?? null,
                 'articles' => $articles,
+                'items' => $items,
             ];
         });
 
@@ -474,14 +496,29 @@ class AdminController extends Controller
             DB::table('homepage_section_article')->delete();
 
             foreach ($sectionsPayload as $section) {
-                foreach ($section['articles'] as $position => $articleId) {
-                    DB::table('homepage_section_article')->insert([
-                        'homepage_section_id' => $section['id'],
-                        'article_id' => $articleId,
-                        'position' => $position,
-                        'created_at' => now(),
-                        'updated_at' => now(),
+                if ($section['grid_type']) {
+                    HomepageSection::whereKey($section['id'])->update([
+                        'grid_type' => $section['grid_type'],
                     ]);
+                }
+
+                $articlePos = 0;
+                foreach ($section['items'] as $position => $item) {
+                    if ($item['type'] === 'article') {
+                        DB::table('homepage_section_article')->insert([
+                            'homepage_section_id' => $section['id'],
+                            'article_id' => $item['id'],
+                            'position' => $position,
+                            'created_at' => now(),
+                            'updated_at' => now(),
+                        ]);
+                        $articlePos++;
+                    } elseif ($item['type'] === 'banner') {
+                        SectionBanner::whereKey($item['id'])->update([
+                            'homepage_section_id' => $section['id'],
+                            'position' => $position,
+                        ]);
+                    }
                 }
             }
 
