@@ -1394,7 +1394,12 @@ body.is-dragging-card { user-select: none; -webkit-user-select: none; }
     .article-library { position: static; grid-row: 1; }
     .library-list { max-height: 300px; }
     .featured-chooser { grid-template-columns: 1fr; gap: 13px; padding: 15px; }
-    .drop-panel-heading { flex-wrap: wrap; gap: 8px; padding: 14px 14px 10px; }
+    .drop-panel-heading { flex-wrap: wrap; align-items: flex-start; gap: 10px 8px; padding: 14px 14px 10px; }
+    .drop-panel-heading > div:not(.section-grid-picker) { flex: 1 1 calc(100% - 36px); min-width: 0; }
+    .section-grid-picker { flex: 1 1 100%; width: 100%; align-items: flex-start; gap: 6px; }
+    .grid-picker-group { width: 100%; flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+    .grid-picker-group::-webkit-scrollbar { display: none; }
+    .grid-option { flex: 0 0 auto; }
     .drop-zone { margin: 0 10px 10px; padding: 8px; }
     .user-form-actions .button { flex: 1 1 auto; }
     .section-create-form { grid-template-columns: 1fr; }
