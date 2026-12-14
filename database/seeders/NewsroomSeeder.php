@@ -4,6 +4,8 @@ namespace Database\Seeders;
 
 use App\Models\Article;
 use App\Models\Category;
+use App\Models\Contest;
+use App\Models\ContestEntry;
 use App\Models\HomepageSection;
 use App\Models\SectionBanner;
 use Illuminate\Database\Seeder;
@@ -280,6 +282,164 @@ class NewsroomSeeder extends Seeder
                 'is_active' => true,
             ],
         );
+
+        $cafeContest = Contest::firstOrCreate(
+            ['slug' => 'desayuno-doble-cafe-del-centro'],
+            [
+                'title' => 'Desayuno para dos en Café del Centro',
+                'sponsor_name' => 'Café del Centro',
+                'sponsor_url' => 'https://www.facebook.com',
+                'prize' => '1 vale por desayuno completo para 2 personas + café de especialidad',
+                'description' => "1. Seguir a Click 21 Noticias y Café del Centro en Facebook.\n2. Registrarte con tu nombre completo y correo.\n3. El ganador se anunciará en vivo usando nuestra ruleta digital.",
+                'image_path' => 'https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&w=1200&q=85',
+                'max_entries' => 50,
+                'starts_at' => now()->subDay(),
+                'ends_at' => now()->addDays(10),
+                'is_active' => true,
+            ],
+        );
+
+        foreach ([
+            ['participant_name' => 'Mariana López', 'email' => 'mariana.lopez@example.com', 'phone' => '5512345678', 'facebook_handle' => 'Mariana López', 'ticket_code' => 'C21-A1021'],
+            ['participant_name' => 'Carlos Mendoza', 'email' => 'carlos.mendoza@example.com', 'phone' => '5523456789', 'facebook_handle' => 'Carlos M.', 'ticket_code' => 'C21-B2042'],
+            ['participant_name' => 'Sofía Ramírez', 'email' => 'sofia.ramirez@example.com', 'phone' => '5534567890', 'facebook_handle' => 'Sofi Ramírez', 'ticket_code' => 'C21-C3063'],
+            ['participant_name' => 'Diego Herrera', 'email' => 'diego.herrera@example.com', 'phone' => '5545678901', 'facebook_handle' => 'Diego H.', 'ticket_code' => 'C21-D4084'],
+            ['participant_name' => 'Valeria Cruz', 'email' => 'valeria.cruz@example.com', 'phone' => '5556789012', 'facebook_handle' => 'Val Cruz', 'ticket_code' => 'C21-E5105'],
+            ['participant_name' => 'Andrés Torres', 'email' => 'andres.torres@example.com', 'phone' => '5567890123', 'facebook_handle' => 'Andrés T.', 'ticket_code' => 'C21-F6126'],
+            ['participant_name' => 'Fernanda Ortiz', 'email' => 'fernanda.ortiz@example.com', 'phone' => '5571234567', 'facebook_handle' => 'Fer Ortiz', 'ticket_code' => 'C21-G7147'],
+            ['participant_name' => 'Javier Morales', 'email' => 'javier.morales@example.com', 'phone' => '5582345678', 'facebook_handle' => 'Javi Morales', 'ticket_code' => 'C21-H8168'],
+            ['participant_name' => 'Paola Castillo', 'email' => 'paola.castillo@example.com', 'phone' => '5593456789', 'facebook_handle' => 'Pao Castillo', 'ticket_code' => 'C21-J9189'],
+            ['participant_name' => 'Ricardo Vega', 'email' => 'ricardo.vega@example.com', 'phone' => '5519876543', 'facebook_handle' => 'Rich Vega', 'ticket_code' => 'C21-K1201'],
+            ['participant_name' => 'Camila Navarro', 'email' => 'camila.navarro@example.com', 'phone' => '5528765432', 'facebook_handle' => 'Cami Navarro', 'ticket_code' => 'C21-L2312'],
+            ['participant_name' => 'Emiliano Rojas', 'email' => 'emiliano.rojas@example.com', 'phone' => '5537654321', 'facebook_handle' => 'Emi Rojas', 'ticket_code' => 'C21-M3423'],
+        ] as $entryData) {
+            ContestEntry::firstOrCreate(
+                ['contest_id' => $cafeContest->id, 'email' => $entryData['email']],
+                $entryData,
+            );
+        }
+
+        $libreriaContest = Contest::firstOrCreate(
+            ['slug' => 'paquete-lecturas-libreria-barrio'],
+            [
+                'title' => 'Paquete de libros independientes · Librería Barrio',
+                'sponsor_name' => 'Librería Barrio',
+                'sponsor_url' => 'https://www.instagram.com',
+                'prize' => '3 libros de autores locales + separador artesanal',
+                'description' => "Participa registrándote antes de la fecha de cierre. Cupo limitado a 30 seguidores.",
+                'image_path' => 'https://images.unsplash.com/photo-1521587760476-6c12a4b040da?auto=format&fit=crop&w=1200&q=85',
+                'max_entries' => 30,
+                'starts_at' => now()->subHours(12),
+                'ends_at' => now()->addDays(7),
+                'is_active' => true,
+            ],
+        );
+
+        foreach ([
+            ['participant_name' => 'Elena Gómez', 'email' => 'elena.gomez@example.com', 'facebook_handle' => 'Elena G.', 'ticket_code' => 'C21-LB101'],
+            ['participant_name' => 'Mateo Silva', 'email' => 'mateo.silva@example.com', 'facebook_handle' => 'Mateo Silva', 'ticket_code' => 'C21-LB102'],
+            ['participant_name' => 'Renata Díaz', 'email' => 'renata.diaz@example.com', 'facebook_handle' => 'Reni Díaz', 'ticket_code' => 'C21-LB103'],
+            ['participant_name' => 'Hugo Méndez', 'email' => 'hugo.mendez@example.com', 'facebook_handle' => 'Hugo M.', 'ticket_code' => 'C21-LB104'],
+            ['participant_name' => 'Ximena León', 'email' => 'ximena.leon@example.com', 'facebook_handle' => 'Xime León', 'ticket_code' => 'C21-LB105'],
+            ['participant_name' => 'Tomás Aguilar', 'email' => 'tomas.aguilar@example.com', 'facebook_handle' => 'Tomás A.', 'ticket_code' => 'C21-LB106'],
+            ['participant_name' => 'Daniela Ponce', 'email' => 'daniela.ponce@example.com', 'facebook_handle' => 'Dani Ponce', 'ticket_code' => 'C21-LB107'],
+            ['participant_name' => 'Sebastián Paredes', 'email' => 'sebastian.paredes@example.com', 'facebook_handle' => 'Sebas P.', 'ticket_code' => 'C21-LB108'],
+        ] as $entryData) {
+            ContestEntry::firstOrCreate(
+                ['contest_id' => $libreriaContest->id, 'email' => $entryData['email']],
+                $entryData,
+            );
+        }
+
+        $tacosContest = Contest::firstOrCreate(
+            ['slug' => 'orden-familiar-taqueria-el-portal'],
+            [
+                'title' => 'Noche de tacos para 4 personas en El Portal',
+                'sponsor_name' => 'Taquería El Portal',
+                'sponsor_url' => 'https://www.facebook.com',
+                'prize' => '1 charola familiar de 20 tacos + aguas frescas',
+                'description' => "Regístrate y sigue la transmisión en vivo de Click 21 este viernes.",
+                'image_path' => 'https://images.unsplash.com/photo-1565299585323-38d6b0865b47?auto=format&fit=crop&w=1200&q=85',
+                'max_entries' => 80,
+                'starts_at' => now()->subDays(2),
+                'ends_at' => now()->addDays(5),
+                'is_active' => true,
+            ],
+        );
+
+        foreach ([
+            ['participant_name' => 'Alejandra Ruiz', 'email' => 'ale.ruiz@example.com', 'facebook_handle' => 'Ale Ruiz', 'ticket_code' => 'C21-TP201'],
+            ['participant_name' => 'Bruno Chávez', 'email' => 'bruno.chavez@example.com', 'facebook_handle' => 'Bruno Ch.', 'ticket_code' => 'C21-TP202'],
+            ['participant_name' => 'Natalia Soto', 'email' => 'natalia.soto@example.com', 'facebook_handle' => 'Nat Soto', 'ticket_code' => 'C21-TP203'],
+            ['participant_name' => 'Óscar Salinas', 'email' => 'oscar.salinas@example.com', 'facebook_handle' => 'Óscar S.', 'ticket_code' => 'C21-TP204'],
+            ['participant_name' => 'Gabriela Ibarra', 'email' => 'gaby.ibarra@example.com', 'facebook_handle' => 'Gaby Ibarra', 'ticket_code' => 'C21-TP205'],
+        ] as $entryData) {
+            ContestEntry::firstOrCreate(
+                ['contest_id' => $tacosContest->id, 'email' => $entryData['email']],
+                $entryData,
+            );
+        }
+
+        $barberContest = Contest::firstOrCreate(
+            ['slug' => 'cambio-de-look-barberia-21'],
+            [
+                'title' => 'Corte, barba y kit de cuidado en Barbería 21',
+                'sponsor_name' => 'Barbería 21',
+                'sponsor_url' => 'https://www.instagram.com',
+                'prize' => '2 servicios completos de corte + barba + bálsamo artesanal',
+                'description' => "Válido para seguidores mayores de 18 años en la zona centro.",
+                'image_path' => 'https://images.unsplash.com/photo-1585747860715-2ba37e788b70?auto=format&fit=crop&w=1200&q=85',
+                'max_entries' => null,
+                'starts_at' => now()->subDays(1),
+                'ends_at' => now()->addDays(14),
+                'is_active' => true,
+            ],
+        );
+
+        foreach ([
+            ['participant_name' => 'Luis Ángel Peña', 'email' => 'luis.pena@example.com', 'facebook_handle' => 'Luis Peña', 'ticket_code' => 'C21-BB301'],
+            ['participant_name' => 'Héctor Ríos', 'email' => 'hector.rios@example.com', 'facebook_handle' => 'Héctor Ríos', 'ticket_code' => 'C21-BB302'],
+            ['participant_name' => 'Marco Flores', 'email' => 'marco.flores@example.com', 'facebook_handle' => 'Marco F.', 'ticket_code' => 'C21-BB303'],
+            ['participant_name' => 'Iván Guerrero', 'email' => 'ivan.guerrero@example.com', 'facebook_handle' => 'Iván G.', 'ticket_code' => 'C21-BB304'],
+        ] as $entryData) {
+            ContestEntry::firstOrCreate(
+                ['contest_id' => $barberContest->id, 'email' => $entryData['email']],
+                $entryData,
+            );
+        }
+
+        $closedContest = Contest::firstOrCreate(
+            ['slug' => 'boletos-concierto-acustico-foro-local'],
+            [
+                'title' => 'Pases dobles para noche acústica en Foro Local',
+                'sponsor_name' => 'Foro Local',
+                'sponsor_url' => 'https://www.facebook.com',
+                'prize' => '2 pases dobles VIP para el concierto de fin de mes',
+                'description' => 'Dinámica cerrada con ganador seleccionado en vivo.',
+                'image_path' => 'https://images.unsplash.com/photo-1459749411175-04bf5292ceea?auto=format&fit=crop&w=1200&q=85',
+                'max_entries' => 40,
+                'starts_at' => now()->subDays(10),
+                'ends_at' => now()->subDay(),
+                'is_active' => true,
+            ],
+        );
+
+        $closedWinner = ContestEntry::firstOrCreate(
+            ['contest_id' => $closedContest->id, 'email' => 'lucia.vargas@example.com'],
+            [
+                'participant_name' => 'Lucía Vargas',
+                'phone' => '5578901234',
+                'facebook_handle' => 'Lucía Vargas',
+                'ticket_code' => 'C21-W9901',
+            ],
+        );
+
+        if (! $closedContest->winner_entry_id) {
+            $closedContest->update([
+                'winner_entry_id' => $closedWinner->id,
+                'drawn_at' => now()->subHours(6),
+            ]);
+        }
     }
 
     private function addArticleToSection(Article $article, HomepageSection $section): void

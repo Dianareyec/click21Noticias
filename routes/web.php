@@ -1,17 +1,24 @@
 <?php
 
 use App\Http\Controllers\Admin\BannerController;
+use App\Http\Controllers\Admin\ContestController;
 use App\Http\Controllers\Admin\NewsletterSubscriberController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\AdminController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\NewsletterController;
+use App\Http\Controllers\PublicContestController;
 use App\Http\Controllers\PublicNewsController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [PublicNewsController::class, 'home'])->name('home');
 Route::get('/buscar', [PublicNewsController::class, 'search'])->name('news.search');
 Route::get('/reportajes', [PublicNewsController::class, 'reportajes'])->name('news.reportajes');
+Route::get('/concursos', [PublicContestController::class, 'index'])->name('contests.index');
+Route::get('/concursos/{slug}', [PublicContestController::class, 'show'])->name('contests.show');
+Route::post('/concursos/{slug}/registrar', [PublicContestController::class, 'register'])
+    ->middleware('throttle:10,1')
+    ->name('contests.register');
 Route::get('/noticias/{slug}', [PublicNewsController::class, 'article'])->name('news.article');
 Route::post('/newsletter', [NewsletterController::class, 'store'])
     ->middleware('throttle:5,1')
@@ -60,6 +67,19 @@ Route::middleware('auth')->prefix('admin')->name('admin.')->group(function () {
         Route::patch('/banners/{banner}/estatus', [BannerController::class, 'toggleStatus'])->name('banners.status');
         Route::post('/banners/posiciones', [BannerController::class, 'savePositions'])->name('banners.positions');
         Route::delete('/banners/{banner}', [BannerController::class, 'destroy'])->name('banners.destroy');
+
+        Route::get('/concursos', [ContestController::class, 'index'])->name('contests.index');
+        Route::get('/concursos/crear', [ContestController::class, 'create'])->name('contests.create');
+        Route::post('/concursos', [ContestController::class, 'store'])->name('contests.store');
+        Route::get('/concursos/{contest}/editar', [ContestController::class, 'edit'])->name('contests.edit');
+        Route::put('/concursos/{contest}', [ContestController::class, 'update'])->name('contests.update');
+        Route::patch('/concursos/{contest}/estatus', [ContestController::class, 'toggleStatus'])->name('contests.status');
+        Route::get('/concursos/{contest}/sorteo', [ContestController::class, 'draw'])->name('contests.draw');
+        Route::post('/concursos/{contest}/sorteo', [ContestController::class, 'storeWinner'])->name('contests.winner');
+        Route::post('/concursos/{contest}/cerrar', [ContestController::class, 'closeContest'])->name('contests.close');
+        Route::delete('/concursos/{contest}/sorteo', [ContestController::class, 'resetWinner'])->name('contests.reset');
+        Route::delete('/concursos/{contest}/participantes/{entry}', [ContestController::class, 'destroyEntry'])->name('contests.entries.destroy');
+        Route::delete('/concursos/{contest}', [ContestController::class, 'destroy'])->name('contests.destroy');
         Route::put('/categorias/{category}', [AdminController::class, 'updateCategory'])->name('categories.update');
         Route::delete('/categorias/{category}', [AdminController::class, 'destroyCategory'])->name('categories.destroy');
     });

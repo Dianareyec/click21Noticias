@@ -17,8 +17,8 @@
             <div><span class="eyebrow">LISTADO VIGENTE</span><h2>Banners registrados</h2></div>
             <span class="field-hint">Activa o desactiva si aparece en el sitio desde el interruptor.</span>
         </div>
-        <div class="table-wrap">
-            <table class="article-table">
+        <div class="table-wrap banners-table-wrap">
+            <table class="article-table banners-table">
                 <thead><tr><th>Anuncio</th><th>Ubicación</th><th>Sección</th><th>Vigencia</th><th>Visible</th><th><span class="sr-only">Acciones</span></th></tr></thead>
                 <tbody>
                     @forelse($banners as $banner)

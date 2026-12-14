@@ -1376,4 +1376,470 @@ document.addEventListener('DOMContentLoaded', () => {
             if (event.key === 'Escape' && !finished) revealStage();
         });
     }
+
+    const noLimitToggle = document.querySelector('[data-no-limit-toggle]');
+    const limitWrap = document.querySelector('[data-limit-input-wrap]');
+    if (noLimitToggle && limitWrap) {
+        const limitInput = limitWrap.querySelector('input');
+        const syncLimit = () => {
+            const unlimited = noLimitToggle.checked;
+            limitWrap.hidden = unlimited;
+            if (unlimited && limitInput) limitInput.value = '';
+        };
+        syncLimit();
+        noLimitToggle.addEventListener('change', syncLimit);
+    }
+
+    const contestDraw = document.querySelector('[data-contest-draw]');
+    const entriesJsonEl = document.querySelector('[data-contest-entries-json]');
+    if (contestDraw && entriesJsonEl) {
+        let entries = [];
+        try {
+            entries = JSON.parse(entriesJsonEl.textContent || '[]');
+        } catch {
+            entries = [];
+        }
+
+        const canvas = contestDraw.querySelector('[data-roulette-canvas]');
+        const confettiCanvas = contestDraw.querySelector('[data-confetti-canvas]');
+        const pointerEl = contestDraw.querySelector('[data-wheel-pointer]');
+        const soundBtn = contestDraw.querySelector('[data-sound-toggle]');
+        const spinTriggers = [...contestDraw.querySelectorAll('[data-spin-draw]')];
+        const spinLever = contestDraw.querySelector('[data-spin-lever]');
+        const leverTitle = contestDraw.querySelector('[data-lever-title]');
+        const leverHint = contestDraw.querySelector('[data-lever-hint]');
+        const modeButtons = [...contestDraw.querySelectorAll('[data-draw-mode]')];
+        const drawPanels = [...contestDraw.querySelectorAll('[data-draw-panel]')];
+        const tombolaCage = contestDraw.querySelector('[data-tombola-cage]');
+        const tombolaTicket = contestDraw.querySelector('[data-tombola-ticket]');
+        const tombolaName = contestDraw.querySelector('[data-tombola-name]');
+        const winnerCard = contestDraw.querySelector('[data-winner-card]');
+        const winnerName = contestDraw.querySelector('[data-winner-name]');
+        const winnerTicket = contestDraw.querySelector('[data-winner-ticket]');
+        const winnerEmail = contestDraw.querySelector('[data-winner-email]');
+        const closeContestForm = contestDraw.querySelector('[data-close-contest-form]');
+        const participantSearch = document.querySelector('[data-participant-search]');
+        const participantRows = [...document.querySelectorAll('[data-participant-row]')];
+        const marqueeWrap = document.querySelector('[data-participant-marquee]');
+        const marqueeToggle = document.querySelector('[data-marquee-toggle]');
+        const broadcastContainer = document.querySelector('[data-broadcast-container]');
+        const broadcastToggle = document.querySelector('[data-broadcast-toggle]');
+        const broadcastExit = document.querySelector('[data-broadcast-exit]');
+        const endpoint = contestDraw.dataset.winnerEndpoint;
+        const isContestClosed = contestDraw.dataset.isClosed === '1';
+
+        let activeMode = 'wheel';
+        let currentRotation = 0;
+        let spinning = false;
+        let soundEnabled = true;
+        let bulbPhase = 0;
+        let audioCtx = null;
+        let marqueeEnabled = true;
+        let marqueePausedByHover = false;
+
+        if (marqueeWrap && participantRows.length > 3) {
+            marqueeWrap.addEventListener('mouseenter', () => { marqueePausedByHover = true; });
+            marqueeWrap.addEventListener('mouseleave', () => { marqueePausedByHover = false; });
+
+            marqueeToggle?.addEventListener('click', () => {
+                marqueeEnabled = !marqueeEnabled;
+                marqueeToggle.classList.toggle('is-active', marqueeEnabled);
+                marqueeToggle.setAttribute('aria-pressed', String(marqueeEnabled));
+                marqueeToggle.textContent = marqueeEnabled ? 'Auto-scroll' : 'Pausado';
+            });
+
+            const stepMarquee = () => {
+                const searching = Boolean(participantSearch?.value.trim());
+                if (marqueeEnabled && !marqueePausedByHover && !searching) {
+                    const maxScroll = marqueeWrap.scrollHeight - marqueeWrap.clientHeight;
+                    if (maxScroll > 4) {
+                        marqueeWrap.scrollTop += 0.6;
+                        if (marqueeWrap.scrollTop >= maxScroll - 1) {
+                            marqueeWrap.scrollTop = 0;
+                        }
+                    }
+                }
+                requestAnimationFrame(stepMarquee);
+            };
+            requestAnimationFrame(stepMarquee);
+        }
+
+        if (broadcastContainer && broadcastToggle) {
+            const setBroadcastMode = async (active) => {
+                broadcastContainer.classList.toggle('is-broadcast-fullscreen', active);
+                document.body.classList.toggle('has-expanded-editor', active);
+                broadcastToggle.setAttribute('aria-pressed', String(active));
+
+                if (active && document.documentElement.requestFullscreen && !document.fullscreenElement) {
+                    try { await document.documentElement.requestFullscreen(); } catch {}
+                } else if (!active && document.fullscreenElement) {
+                    try { await document.exitFullscreen(); } catch {}
+                }
+            };
+
+            broadcastToggle.addEventListener('click', () => {
+                setBroadcastMode(!broadcastContainer.classList.contains('is-broadcast-fullscreen'));
+            });
+            broadcastExit?.addEventListener('click', () => setBroadcastMode(false));
+
+            document.addEventListener('fullscreenchange', () => {
+                if (!document.fullscreenElement) {
+                    broadcastContainer.classList.remove('is-broadcast-fullscreen');
+                    document.body.classList.remove('has-expanded-editor');
+                    broadcastToggle.setAttribute('aria-pressed', 'false');
+                }
+            });
+
+            document.addEventListener('keydown', (event) => {
+                if (event.key === 'Escape' && broadcastContainer.classList.contains('is-broadcast-fullscreen')) {
+                    setBroadcastMode(false);
+                }
+            });
+        }
+
+        participantSearch?.addEventListener('input', () => {
+            const q = participantSearch.value.trim().toLowerCase();
+            participantRows.forEach((row) => {
+                row.hidden = q !== '' && !(row.dataset.searchText || '').includes(q);
+            });
+        });
+
+        soundBtn?.addEventListener('click', () => {
+            soundEnabled = !soundEnabled;
+            soundBtn.classList.toggle('is-active', soundEnabled);
+            soundBtn.setAttribute('aria-pressed', String(soundEnabled));
+            soundBtn.textContent = soundEnabled ? '🔊 Sonido' : '🔇 Silencio';
+        });
+
+        const playTickSound = () => {
+            if (!soundEnabled) return;
+            try {
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                if (!AudioContext) return;
+                if (!audioCtx) audioCtx = new AudioContext();
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(720, audioCtx.currentTime);
+                gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.045);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.05);
+            } catch {
+                // Ignore audio restrictions.
+            }
+        };
+
+        const playWinFanfare = () => {
+            if (!soundEnabled) return;
+            try {
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                if (!AudioContext) return;
+                if (!audioCtx) audioCtx = new AudioContext();
+                [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    const start = audioCtx.currentTime + i * 0.09;
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(freq, start);
+                    gain.gain.setValueAtTime(0.11, start);
+                    gain.gain.exponentialRampToValueAtTime(0.001, start + 0.35);
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start(start);
+                    osc.stop(start + 0.36);
+                });
+            } catch {
+                // Ignore audio restrictions.
+            }
+        };
+
+        const launchConfetti = () => {
+            if (!confettiCanvas) return;
+            const stage = contestDraw.getBoundingClientRect();
+            confettiCanvas.width = stage.width;
+            confettiCanvas.height = stage.height;
+            const ctx = confettiCanvas.getContext('2d');
+            if (!ctx) return;
+
+            const colors = ['#c24708', '#ff9757', '#276b3b', '#f6df9c', '#30231d'];
+            const pieces = Array.from({ length: 75 }, () => ({
+                x: stage.width / 2 + (Math.random() - 0.5) * 140,
+                y: stage.height * 0.35,
+                vx: (Math.random() - 0.5) * 11,
+                vy: -Math.random() * 9 - 3,
+                size: Math.random() * 6 + 4,
+                color: colors[Math.floor(Math.random() * colors.length)],
+                rot: Math.random() * Math.PI * 2,
+                vr: (Math.random() - 0.5) * 0.25,
+            }));
+
+            const start = performance.now();
+            const tick = (now) => {
+                const elapsed = now - start;
+                ctx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+                pieces.forEach((p) => {
+                    p.x += p.vx;
+                    p.y += p.vy;
+                    p.vy += 0.26;
+                    p.rot += p.vr;
+                    ctx.save();
+                    ctx.translate(p.x, p.y);
+                    ctx.rotate(p.rot);
+                    ctx.fillStyle = p.color;
+                    ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.65);
+                    ctx.restore();
+                });
+                if (elapsed < 2200) {
+                    requestAnimationFrame(tick);
+                } else {
+                    ctx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+                }
+            };
+            requestAnimationFrame(tick);
+        };
+
+        const palette = ['#c24708', '#ff9757', '#30231d', '#d86c2c', '#7e3411', '#276b3b'];
+
+        const drawWheel = (rotationRad = 0) => {
+            if (!canvas || entries.length === 0) return;
+            const ctx = canvas.getContext('2d');
+            if (!ctx) return;
+
+            const size = canvas.width;
+            const cx = size / 2;
+            const cy = size / 2;
+            const rimRadius = cx - 6;
+            const radius = cx - 26;
+            const slice = (Math.PI * 2) / entries.length;
+
+            ctx.clearRect(0, 0, size, size);
+
+            // Outer metallic rim
+            ctx.beginPath();
+            ctx.arc(cx, cy, rimRadius, 0, Math.PI * 2);
+            ctx.fillStyle = '#30231d';
+            ctx.fill();
+            ctx.lineWidth = 3;
+            ctx.strokeStyle = '#d86c2c';
+            ctx.stroke();
+
+            // 24 marquee bulbs around the rim
+            const bulbCount = 24;
+            for (let i = 0; i < bulbCount; i++) {
+                const a = (i * Math.PI * 2) / bulbCount;
+                const bx = cx + Math.cos(a) * (rimRadius - 10);
+                const by = cy + Math.sin(a) * (rimRadius - 10);
+                const lit = (i + bulbPhase) % 2 === 0;
+                ctx.beginPath();
+                ctx.arc(bx, by, 3.6, 0, Math.PI * 2);
+                ctx.fillStyle = lit ? '#ffe6a3' : '#7e3411';
+                ctx.fill();
+            }
+
+            entries.forEach((entry, index) => {
+                const startAngle = rotationRad + index * slice - Math.PI / 2;
+                const endAngle = startAngle + slice;
+
+                ctx.beginPath();
+                ctx.moveTo(cx, cy);
+                ctx.arc(cx, cy, radius, startAngle, endAngle);
+                ctx.closePath();
+                ctx.fillStyle = palette[index % palette.length];
+                ctx.fill();
+                ctx.lineWidth = 2;
+                ctx.strokeStyle = '#fff8f4';
+                ctx.stroke();
+
+                // Rim peg
+                const px = cx + Math.cos(startAngle) * (radius - 3);
+                const py = cy + Math.sin(startAngle) * (radius - 3);
+                ctx.beginPath();
+                ctx.arc(px, py, 3, 0, Math.PI * 2);
+                ctx.fillStyle = '#fff8f4';
+                ctx.fill();
+
+                ctx.save();
+                ctx.translate(cx, cy);
+                ctx.rotate(startAngle + slice / 2);
+                ctx.textAlign = 'right';
+                ctx.fillStyle = '#fffdfb';
+                ctx.font = entries.length > 14 ? '600 11px "DM Sans", sans-serif' : '700 13px "DM Sans", sans-serif';
+                const label = entry.name.length > 15 ? `${entry.name.slice(0, 14)}…` : entry.name;
+                ctx.fillText(label, radius - 14, 4);
+                ctx.restore();
+            });
+
+            // Center medallion
+            ctx.beginPath();
+            ctx.arc(cx, cy, 30, 0, Math.PI * 2);
+            ctx.fillStyle = '#fff8f4';
+            ctx.fill();
+            ctx.lineWidth = 4;
+            ctx.strokeStyle = '#30231d';
+            ctx.stroke();
+            ctx.fillStyle = '#c24708';
+            ctx.font = '700 15px "DM Serif Display", Georgia, serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('C21', cx, cy + 1);
+        };
+
+        drawWheel(currentRotation);
+        window.setInterval(() => {
+            bulbPhase = (bulbPhase + 1) % 2;
+            if (!spinning) drawWheel(currentRotation);
+        }, 500);
+
+        modeButtons.forEach((button) => {
+            button.addEventListener('click', () => {
+                if (spinning) return;
+                activeMode = button.dataset.drawMode || 'wheel';
+                modeButtons.forEach((b) => b.classList.toggle('is-active', b === button));
+                drawPanels.forEach((panel) => {
+                    panel.hidden = panel.dataset.drawPanel !== activeMode;
+                });
+                if (leverTitle) {
+                    leverTitle.textContent = activeMode === 'wheel'
+                        ? 'Tira de la palanca para girar'
+                        : 'Tira de la palanca para tómbola';
+                }
+            });
+        });
+
+        const pickRandomIndex = (length) => {
+            if (window.crypto?.getRandomValues) {
+                const arr = new Uint32Array(1);
+                window.crypto.getRandomValues(arr);
+                return arr[0] % length;
+            }
+            return Math.floor(Math.random() * length);
+        };
+
+        const persistWinner = async (entry) => {
+            playWinFanfare();
+            launchConfetti();
+            try {
+                const response = await fetch(endpoint, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                        Accept: 'application/json',
+                    },
+                    body: JSON.stringify({ winner_entry_id: entry.id }),
+                });
+                const result = await response.json();
+                if (!response.ok) throw new Error(result?.message || 'No se pudo guardar el ganador.');
+
+                if (winnerCard) winnerCard.hidden = false;
+                if (winnerName) winnerName.textContent = entry.name;
+                if (winnerTicket) winnerTicket.textContent = entry.ticket_code;
+                if (winnerEmail) winnerEmail.textContent = entry.email;
+                if (closeContestForm) closeContestForm.hidden = false;
+
+                NiceAlert.success(
+                    `¡Ganador: ${entry.name}!`,
+                    `Folio ${entry.ticket_code} · ${entry.email}`,
+                );
+            } catch (error) {
+                NiceAlert.error('Error al guardar ganador', error.message);
+            }
+        };
+
+        const setSpinningState = (isSpinning) => {
+            spinning = isSpinning;
+            spinTriggers.forEach((trigger) => {
+                trigger.disabled = isSpinning;
+            });
+            spinLever?.classList.toggle('is-pulled', isSpinning);
+            if (leverTitle) {
+                leverTitle.textContent = isSpinning
+                    ? 'Sorteando ganador…'
+                    : (activeMode === 'wheel' ? 'Tira de la palanca para girar' : 'Tira de la palanca para tómbola');
+            }
+            if (leverHint) {
+                leverHint.textContent = isSpinning
+                    ? 'Mucha suerte a todos los participantes.'
+                    : 'Haz clic aquí para elegir al ganador al azar.';
+            }
+        };
+
+        const startDrawSpin = () => {
+            if (spinning || isContestClosed || entries.length === 0) return;
+            setSpinningState(true);
+
+            const winnerIdx = pickRandomIndex(entries.length);
+            const winner = entries[winnerIdx];
+
+            if (activeMode === 'tombola') {
+                tombolaCage?.classList.add('is-tumbling');
+                let ticks = 0;
+                const totalTicks = 30;
+                const runTombola = () => {
+                    ticks++;
+                    playTickSound();
+                    const sample = ticks >= totalTicks ? winner : entries[pickRandomIndex(entries.length)];
+                    if (tombolaTicket) tombolaTicket.textContent = sample.ticket_code;
+                    if (tombolaName) tombolaName.textContent = sample.name;
+
+                    if (ticks < totalTicks) {
+                        window.setTimeout(runTombola, 55 + ticks * 9);
+                    } else {
+                        tombolaCage?.classList.remove('is-tumbling');
+                        setSpinningState(false);
+                        persistWinner(winner);
+                    }
+                };
+                runTombola();
+                return;
+            }
+
+            const slice = (Math.PI * 2) / entries.length;
+            const targetCenterAngle = -(winnerIdx * slice + slice / 2);
+            const extraSpins = Math.PI * 2 * 6;
+            const startRotation = currentRotation;
+            const normalizedMod = ((targetCenterAngle - startRotation) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2);
+            const targetRotation = startRotation + extraSpins + normalizedMod;
+            const duration = 4500;
+            const startTime = performance.now();
+            let lastSliceIdx = Math.floor(startRotation / slice);
+
+            const animateSpin = (now) => {
+                const elapsed = now - startTime;
+                const progress = Math.min(1, elapsed / duration);
+                const eased = 1 - Math.pow(1 - progress, 4);
+                currentRotation = startRotation + (targetRotation - startRotation) * eased;
+
+                const currentSliceIdx = Math.floor(currentRotation / slice);
+                if (currentSliceIdx !== lastSliceIdx) {
+                    lastSliceIdx = currentSliceIdx;
+                    bulbPhase = (bulbPhase + 1) % 2;
+                    playTickSound();
+                    if (pointerEl) {
+                        pointerEl.classList.remove('is-ticking');
+                        void pointerEl.offsetWidth;
+                        pointerEl.classList.add('is-ticking');
+                    }
+                }
+
+                drawWheel(currentRotation);
+
+                if (progress < 1) {
+                    requestAnimationFrame(animateSpin);
+                } else {
+                    setSpinningState(false);
+                    persistWinner(winner);
+                }
+            };
+
+            requestAnimationFrame(animateSpin);
+        };
+
+        spinTriggers.forEach((trigger) => {
+            trigger.addEventListener('click', startDrawSpin);
+        });
+    }
 });

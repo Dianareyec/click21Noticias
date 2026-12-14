@@ -168,6 +168,10 @@
                         <span>Reportajes</span>
                         @include('components.icon', ['name' => 'arrow-right', 'size' => 15])
                     </a>
+                    <a href="{{ route('contests.index') }}" class="{{ request()->routeIs('contests.*') ? 'is-current' : '' }}">
+                        <span>Concursos</span>
+                        @include('components.icon', ['name' => 'star', 'size' => 15])
+                    </a>
                     <a href="{{ route('news.search') }}" class="is-accent {{ request()->routeIs('news.search') ? 'is-current' : '' }}">
                         <span>Lo último</span>
                         @include('components.icon', ['name' => 'arrow-up-right', 'size' => 15])
@@ -197,6 +201,7 @@
                 <a href="{{ route('category.show', $navCategory->slug) }}">{{ $navCategory->name }}</a>
             @endforeach
             <a href="{{ route('news.reportajes') }}">Reportajes</a>
+            <a href="{{ route('contests.index') }}">Concursos</a>
             <a href="{{ route('news.search') }}" class="nav-latest">LO ÚLTIMO @include('components.icon', ['name' => 'arrow-up-right', 'size' => 12])</a>
         </div>
     </nav>
@@ -228,6 +233,7 @@
                     <a href="{{ route('category.show', $navCategory->slug) }}">{{ $navCategory->name }}</a>
                 @endforeach
                 <a href="{{ route('news.reportajes') }}">Reportajes</a>
+                <a href="{{ route('contests.index') }}">Concursos</a>
                 <a href="{{ route('news.search') }}">Últimas noticias</a>
             </nav>
             <nav class="footer-nav" aria-label="Información y enlaces">

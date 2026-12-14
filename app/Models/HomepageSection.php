@@ -14,6 +14,7 @@ class HomepageSection extends Model
         'bento' => 'Bento',
         'asymmetric' => 'Asimétrica',
         'broken' => 'Broken Grid',
+        'showcase' => 'Vitrina',
     ];
 
     protected $fillable = ['name', 'slug', 'grid_type', 'position', 'is_active'];

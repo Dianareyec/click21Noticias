@@ -39,13 +39,16 @@
                 <section class="admin-panel section-drop-panel">
                     <header class="drop-panel-heading">
                         <span class="drag-symbol" aria-hidden="true">@include('components.icon', ['name' => 'grip', 'size' => 17])</span>
-                        <div>
-                            <span class="eyebrow">SECCIÓN {{ str_pad((string) $loop->iteration, 2, '0', STR_PAD_LEFT) }} · {{ $section->is_active ? 'VISIBLE' : 'OCULTA' }}</span>
+                        <div class="drop-panel-meta">
+                            <div class="section-eyebrow-row">
+                                <span class="eyebrow">SECCIÓN {{ str_pad((string) $loop->iteration, 2, '0', STR_PAD_LEFT) }} · {{ $section->is_active ? 'VISIBLE' : 'OCULTA' }}</span>
+                                <span class="section-item-count" data-section-count="{{ $section->id }}">{{ $section->articles->count() + $section->banners->count() }} {{ ($section->articles->count() + $section->banners->count()) === 1 ? 'elemento' : 'elementos' }}</span>
+                            </div>
                             <h2>{{ $section->name }}</h2>
                             <p class="section-drop-description">Arrastra noticias o banners y elige el diseño del grid.</p>
                         </div>
                         <div class="section-grid-picker">
-                            <span class="section-item-count" data-section-count="{{ $section->id }}">{{ $section->articles->count() + $section->banners->count() }} elementos</span>
+                            <span class="grid-picker-title">Diseño del grid</span>
                             <div class="grid-picker-group" role="radiogroup" aria-label="Tipo de grid para {{ $section->name }}">
                                 @foreach($gridTypes as $value => $label)
                                     @php $isSelected = ($section->grid_type ?: 'standard') === $value; @endphp
@@ -70,9 +73,11 @@
                                                     <i class="left"></i><i class="right"></i><i></i><i></i><i></i>
                                                 @elseif($value === 'broken')
                                                     <i class="b1"></i><i class="b2"></i><i class="b3"></i>
+                                                @elseif($value === 'showcase')
+                                                    <i class="sh-top"></i><i class="sh-top"></i><i></i><i></i><i></i><i></i>
                                                 @endif
                                             </span>
-                                            <span class="grid-option-label">{{ $value === 'standard' ? 'Clásico' : $label }}</span>
+                                            <span class="grid-option-label">{{ $value === 'standard' ? 'Clásico' : ($value === 'broken' ? 'Broken' : $label) }}</span>
                                         </span>
                                     </label>
                                 @endforeach
