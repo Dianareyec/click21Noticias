@@ -1288,4 +1288,71 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         });
     }
+
+    const filmCountdown = document.querySelector('[data-film-countdown]');
+    const reportajesStage = document.querySelector('[data-reportajes-stage]');
+    if (filmCountdown && reportajesStage) {
+        const numberEl = filmCountdown.querySelector('[data-film-number]');
+        const statusEl = filmCountdown.querySelector('[data-film-status]');
+        const skipBtn = filmCountdown.querySelector('[data-film-skip]');
+        const sweepEl = filmCountdown.querySelector('[data-film-sweep]');
+        const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+        let finished = false;
+        let beatTimer = null;
+
+        const revealStage = () => {
+            if (finished) return;
+            finished = true;
+            window.clearTimeout(beatTimer);
+            filmCountdown.classList.add('is-done');
+            reportajesStage.classList.add('is-ready');
+            window.setTimeout(() => {
+                filmCountdown.hidden = true;
+            }, 420);
+        };
+
+        if (reducedMotion) {
+            revealStage();
+        } else {
+            const steps = [
+                { value: '3', label: 'Preparando cámaras y señal…' },
+                { value: '2', label: 'Sincronizando audio y video…' },
+                { value: '1', label: '¡Al aire en Click 21!' },
+            ];
+            let index = 0;
+
+            const runBeat = () => {
+                if (finished) return;
+                if (index >= steps.length) {
+                    revealStage();
+                    return;
+                }
+
+                const step = steps[index];
+                if (numberEl) {
+                    numberEl.textContent = step.value;
+                    numberEl.classList.remove('is-popping');
+                    void numberEl.offsetWidth;
+                    numberEl.classList.add('is-popping');
+                }
+                if (sweepEl) {
+                    sweepEl.classList.remove('is-sweeping');
+                    void sweepEl.offsetWidth;
+                    sweepEl.classList.add('is-sweeping');
+                }
+                if (statusEl) statusEl.textContent = step.label;
+
+                index++;
+                beatTimer = window.setTimeout(runBeat, 650);
+            };
+
+            runBeat();
+        }
+
+        skipBtn?.addEventListener('click', revealStage);
+        document.addEventListener('keydown', (event) => {
+            if (event.key === 'Escape' && !finished) revealStage();
+        });
+    }
 });

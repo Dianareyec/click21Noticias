@@ -4,6 +4,27 @@
 @section('meta_description', 'Crónicas especiales y reportajes en video digital sobre nuestra comunidad en Click 21 Noticias.')
 
 @section('content')
+    <div class="film-countdown" data-film-countdown role="status" aria-live="polite" aria-label="Preparando reportajes en video">
+        <div class="film-crosshair" aria-hidden="true"></div>
+        <div class="film-top-bar">
+            <span class="film-rec-badge"><i aria-hidden="true"></i> REC · CLICK 21</span>
+            <span class="film-reel-code">EDICIÓN AUDIOVISUAL</span>
+        </div>
+        <div class="film-leader">
+            <svg class="film-leader-svg" viewBox="0 0 160 160" aria-hidden="true">
+                <circle class="film-ring-outer" cx="80" cy="80" r="72" />
+                <circle class="film-ring-inner" cx="80" cy="80" r="56" />
+                <circle class="film-ring-sweep" cx="80" cy="80" r="64" data-film-sweep />
+            </svg>
+            <span class="film-number" data-film-number>3</span>
+        </div>
+        <div class="film-bottom-bar">
+            <span class="film-status-text" data-film-status>Cargando señal y videos…</span>
+            <button class="film-skip-btn" type="button" data-film-skip>Saltar conteo</button>
+        </div>
+    </div>
+
+    <div class="reportajes-stage" data-reportajes-stage>
     <section class="category-header site-wrap">
         <nav class="breadcrumbs" aria-label="Ruta de navegación">
             <a href="{{ route('home') }}">Inicio</a>
@@ -77,4 +98,5 @@
 
         <div class="pagination-wrap">{{ $articles->links() }}</div>
     </section>
+    </div>
 @endsection

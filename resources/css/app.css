@@ -619,6 +619,161 @@ a.full-banner-media:hover img { transform: scale(1.015); }
 .banner-upload-form { margin-top: 14px; }
 .banner-form-preview { max-height: 240px; }
 
+/* Reportajes broadcast countdown loader */
+.reportajes-stage {
+    opacity: .15;
+    transform: translateY(8px);
+    transition: opacity .45s ease, transform .45s cubic-bezier(.22, 1, .36, 1);
+}
+.reportajes-stage.is-ready {
+    opacity: 1;
+    transform: translateY(0);
+}
+.film-countdown {
+    position: fixed;
+    inset: 0;
+    z-index: 120;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    padding: clamp(20px, 4vw, 38px);
+    background:
+        radial-gradient(circle at center, rgba(194, 71, 8, .18) 0%, rgba(27, 20, 17, .96) 62%, #120d0b 100%);
+    color: var(--white);
+    overflow: hidden;
+    transition: opacity .4s ease, transform .4s ease;
+}
+.film-countdown.is-done {
+    opacity: 0;
+    transform: scale(1.03);
+    pointer-events: none;
+}
+.film-countdown[hidden] { display: none; }
+.film-crosshair {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background:
+        linear-gradient(90deg, transparent calc(50% - .5px), rgba(255, 248, 244, .12) 50%, transparent calc(50% + .5px)),
+        linear-gradient(0deg, transparent calc(50% - .5px), rgba(255, 248, 244, .12) 50%, transparent calc(50% + .5px));
+}
+.film-top-bar,
+.film-bottom-bar {
+    position: relative;
+    z-index: 2;
+    width: min(720px, 100%);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+}
+.film-rec-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 12px;
+    border: 1px solid rgba(255, 151, 87, .35);
+    border-radius: 999px;
+    background: rgba(194, 71, 8, .22);
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: .14em;
+}
+.film-rec-badge i {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #ff5a36;
+    animation: filmBlink .9s ease-in-out infinite;
+}
+.film-reel-code {
+    color: rgba(255, 248, 244, .65);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .16em;
+}
+.film-leader {
+    position: relative;
+    z-index: 2;
+    width: clamp(160px, 34vw, 220px);
+    height: clamp(160px, 34vw, 220px);
+    display: grid;
+    place-items: center;
+}
+.film-leader-svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    transform: rotate(-90deg);
+}
+.film-ring-outer {
+    fill: none;
+    stroke: rgba(255, 248, 244, .24);
+    stroke-width: 1.5;
+}
+.film-ring-inner {
+    fill: rgba(27, 20, 17, .55);
+    stroke: rgba(255, 151, 87, .38);
+    stroke-width: 1.2;
+    stroke-dasharray: 4 4;
+}
+.film-ring-sweep {
+    fill: none;
+    stroke: var(--orange-pop);
+    stroke-width: 3.5;
+    stroke-linecap: round;
+    stroke-dasharray: 402;
+    stroke-dashoffset: 402;
+}
+.film-ring-sweep.is-sweeping {
+    animation: filmSweep .63s linear forwards;
+}
+.film-number {
+    position: relative;
+    font-family: var(--serif);
+    font-size: clamp(64px, 12vw, 92px);
+    line-height: 1;
+    color: var(--white);
+    text-shadow: 0 6px 24px rgba(194, 71, 8, .45);
+}
+.film-number.is-popping {
+    animation: filmBeat .4s cubic-bezier(.22, 1, .36, 1);
+}
+.film-status-text {
+    color: rgba(255, 248, 244, .78);
+    font-size: 13px;
+    letter-spacing: .04em;
+}
+.film-skip-btn {
+    border: 1px solid rgba(255, 248, 244, .28);
+    border-radius: 999px;
+    padding: 7px 14px;
+    background: transparent;
+    color: var(--white);
+    font-size: 12px;
+    font-weight: 700;
+    transition: border-color .18s ease, background .18s ease;
+}
+.film-skip-btn:hover {
+    border-color: var(--orange-pop);
+    background: rgba(255, 151, 87, .16);
+}
+@keyframes filmSweep {
+    from { stroke-dashoffset: 402; }
+    to { stroke-dashoffset: 0; }
+}
+@keyframes filmBeat {
+    0% { transform: scale(.72); opacity: .25; }
+    65% { transform: scale(1.08); opacity: 1; }
+    100% { transform: scale(1); opacity: 1; }
+}
+@keyframes filmBlink {
+    0%, 100% { opacity: 1; }
+    50% { opacity: .25; }
+}
+
 /* Banners module: Visual Grid Schematic Drag & Drop */
 .banner-grid-organizer { display: grid; gap: 18px; }
 .schematic-grid {
