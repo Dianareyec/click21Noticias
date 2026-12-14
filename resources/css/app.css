@@ -980,7 +980,8 @@ a.full-banner-media:hover img { transform: scale(1.015); }
 .category-count { display: block; margin-top: 18px; color: var(--red); font-size: 13px; font-weight: 700; }
 .search-form-large { width: min(520px, 100%); margin-top: 22px; }
 .search-form-large input { flex: 1; width: auto; font-size: 16px; }
-.search-form-large button { padding: 10px 0 10px 15px; color: var(--red); font-size: 13px; font-weight: 700; }
+.search-form-large .search-submit,
+.search-form-large button[type="submit"] { padding: 10px 0 10px 15px; color: var(--red); font-size: 13px; font-weight: 700; }
 .pagination-wrap { padding-top: 28px; }
 .pagination-wrap nav > div:first-child { display: none; }
 .pagination-wrap nav > div:last-child { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
