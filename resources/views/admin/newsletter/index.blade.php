@@ -72,12 +72,12 @@
                         type="submit"
                         name="send_mode"
                         value="all"
-                        {{ $subscribers->total() === 0 ? 'disabled' : '' }}
-                        data-confirm="¿Enviar este boletín a {{ $subscribers->total() }} {{ $subscribers->total() === 1 ? 'suscriptor' : 'suscriptores' }}?"
+                        {{ $subscriberCount === 0 ? 'disabled' : '' }}
+                        data-confirm="¿Enviar este boletín a {{ $subscriberCount }} {{ $subscriberCount === 1 ? 'suscriptor' : 'suscriptores' }}?"
                         data-confirm-title="Confirmar envío del boletín"
                         data-confirm-button="Sí, enviar boletín"
                     >
-                        Enviar a {{ $subscribers->total() }} {{ $subscribers->total() === 1 ? 'suscriptor' : 'suscriptores' }} @include('components.icon', ['name' => 'send', 'size' => 15])
+                        Enviar a {{ $subscriberCount }} {{ $subscriberCount === 1 ? 'suscriptor' : 'suscriptores' }} @include('components.icon', ['name' => 'send', 'size' => 15])
                     </button>
                 </div>
             </form>
@@ -85,9 +85,18 @@
 
         <aside class="admin-panel newsletter-sidebar" aria-label="Suscriptores del boletín">
             <div class="panel-heading">
-                <div><span class="eyebrow">SUSCRIPCIONES</span><h2>{{ $subscribers->total() }} {{ $subscribers->total() === 1 ? 'lector' : 'lectores' }}</h2></div>
+                <div><span class="eyebrow">SUSCRIPCIONES</span><h2>{{ $search !== '' ? $subscribers->total().' coincidencias' : $subscribers->total().' '.($subscribers->total() === 1 ? 'lector' : 'lectores') }}</h2></div>
             </div>
             <p class="field-hint newsletter-sidebar-hint">Quita cualquier dirección cuando lo soliciten.</p>
+            @include('admin.partials.search-form', [
+                'action' => route('admin.newsletter.index'),
+                'clearUrl' => route('admin.newsletter.index'),
+                'inputId' => 'subscriber-search',
+                'label' => 'Buscar suscriptores',
+                'maxLength' => 254,
+                'placeholder' => 'Correo electrónico',
+                'search' => $search,
+            ])
 
             <ul class="subscriber-list">
                 @forelse($subscribers as $subscriber)
@@ -112,8 +121,11 @@
                     </li>
                 @empty
                     <li class="empty-admin">
-                        <h2>Pronto llegarán nuevos lectores.</h2>
-                        <p>Quienes se suscriban desde el pie de página aparecerán aquí.</p>
+                        <h2>{{ $search !== '' ? 'No encontramos esa dirección.' : 'Pronto llegarán nuevos lectores.' }}</h2>
+                        <p>{{ $search !== '' ? 'Prueba con otro correo electrónico.' : 'Quienes se suscriban desde el pie de página aparecerán aquí.' }}</p>
+                        @if($search !== '')
+                            <a class="button button-outline" href="{{ route('admin.newsletter.index') }}">Limpiar búsqueda</a>
+                        @endif
                     </li>
                 @endforelse
             </ul>

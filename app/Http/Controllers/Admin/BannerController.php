@@ -15,14 +15,27 @@ use Illuminate\View\View;
 
 class BannerController extends Controller
 {
-    public function index(): View
+    public function index(Request $request): View
     {
         SectionBanner::deactivateExpired();
 
+        $validated = $request->validate([
+            'q' => ['nullable', 'string', 'max:180'],
+        ]);
+        $search = trim($validated['q'] ?? '');
+
         $banners = SectionBanner::query()
             ->with('section')
+            ->when($search !== '', function ($query) use ($search): void {
+                $query->where(function ($matches) use ($search): void {
+                    $matches->where('title', 'like', "%{$search}%")
+                        ->orWhere('target_url', 'like', "%{$search}%")
+                        ->orWhereHas('section', fn ($section) => $section->where('name', 'like', "%{$search}%"));
+                });
+            })
             ->latest('updated_at')
-            ->paginate(12);
+            ->paginate(12)
+            ->withQueryString();
 
         $sections = HomepageSection::query()
             ->where('slug', '!=', 'en-portada')
@@ -44,7 +57,7 @@ class BannerController extends Controller
 
         $gridTypes = HomepageSection::GRID_TYPES;
 
-        return view('admin.banners.index', compact('banners', 'sections', 'trayBanners', 'gridTypes'));
+        return view('admin.banners.index', compact('banners', 'sections', 'trayBanners', 'gridTypes', 'search'));
     }
 
     public function create(): View

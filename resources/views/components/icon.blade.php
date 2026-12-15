@@ -29,6 +29,14 @@
         @case('star')
             <path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9L12 3Z"/>
             @break
+        @case('rotate-ccw')
+            <path d="M3 12a9 9 0 1 0 2.64-6.36L3 8"/>
+            <path d="M3 3v5h5"/>
+            @break
+        @case('lock')
+            <rect x="3" y="11" width="18" height="10" rx="2"/>
+            <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+            @break
         @case('image')
             <rect x="3" y="3" width="18" height="18" rx="2"/>
             <circle cx="8.5" cy="8.5" r="1.5"/>
@@ -37,6 +45,10 @@
         @case('share')
             <circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/>
             <path d="m8.2 10.8 7.6-4.5"/><path d="m8.2 13.2 7.6 4.5"/>
+            @break
+        @case('copy')
+            <rect x="8" y="8" width="12" height="12" rx="2"/>
+            <path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/>
             @break
         @case('send')
             <path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/>

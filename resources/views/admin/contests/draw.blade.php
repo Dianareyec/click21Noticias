@@ -3,7 +3,7 @@
 @section('title', 'Ruleta y Tómbola — '.$contest->title)
 
 @section('content')
-    <div class="admin-page-heading">
+    <div class="admin-page-heading draw-page-heading">
         <div>
             <a class="back-home" href="{{ route('admin.contests.index') }}">@include('components.icon', ['name' => 'arrow-left', 'size' => 13]) Todas las dinámicas</a>
             <span class="eyebrow">SORTEO EN VIVO · {{ mb_strtoupper($contest->sponsor_name) }}</span>
@@ -11,7 +11,7 @@
             <p>Premio: <strong>{{ $contest->prize }}</strong> · {{ $contest->entries->count() }} {{ $contest->entries->count() === 1 ? 'participante' : 'participantes' }}</p>
         </div>
         <div class="user-form-actions" style="margin-top:0;">
-            <button class="button button-outline" type="button" data-broadcast-toggle aria-pressed="false">
+            <button class="button button-outline draw-broadcast-toggle" type="button" data-broadcast-toggle aria-pressed="false">
                 <span data-broadcast-icon="open">@include('components.icon', ['name' => 'maximize', 'size' => 14])</span>
                 <span data-broadcast-icon="close" hidden>@include('components.icon', ['name' => 'minimize', 'size' => 14])</span>
                 <span data-broadcast-label>Pantalla completa</span>
@@ -57,6 +57,11 @@
                         <p>Comparte el enlace público de esta dinámica para que tus seguidores se registren.</p>
                     </div>
                 @else
+                    <div class="participant-mobile-toast" data-participant-toast aria-live="off">
+                        <span class="eyebrow" data-participant-toast-count>Participante 1 de {{ $contest->entries->count() }}</span>
+                        <strong data-participant-toast-name>{{ $contest->entries->first()->participant_name }}</strong>
+                        <span data-participant-toast-ticket>Folio {{ $contest->entries->first()->ticket_code }}</span>
+                    </div>
                     <div class="draw-stage-grid">
                         <div class="draw-visual-col">
                             <div class="wheel-stage" data-draw-panel="wheel">
@@ -89,6 +94,18 @@
                         </div>
 
                         <div class="draw-side-controls">
+                            <div class="winner-spotlight" data-winner-card @if(!$contest->winner) hidden @endif>
+                                <span class="eyebrow">{{ $contest->is_closed ? 'GANADOR DEFINITIVO · CONCURSO CERRADO' : 'GANADOR PRELIMINAR' }}</span>
+                                <h3 data-winner-name>{{ $contest->winner?->participant_name }}</h3>
+                                <p>
+                                    Folio: <strong data-winner-ticket>{{ $contest->winner?->ticket_code }}</strong><br>
+                                    <span data-winner-email>{{ $contest->winner?->email }}</span>
+                                    @if($contest->winner?->facebook_handle)
+                                        · FB: <span data-winner-fb>{{ $contest->winner->facebook_handle }}</span>
+                                    @endif
+                                </p>
+                            </div>
+
                             @if(!$contest->is_closed)
                                 <button class="lever-control-card" type="button" data-spin-draw data-spin-lever title="Tirar de la palanca para sortear" aria-label="Tirar de la palanca para sortear">
                                     <span class="slot-lever-visual">
@@ -106,18 +123,6 @@
                                 </button>
                             @endif
 
-                            <div class="winner-spotlight" data-winner-card @if(!$contest->winner) hidden @endif>
-                                <span class="eyebrow">{{ $contest->is_closed ? 'GANADOR DEFINITIVO · CONCURSO CERRADO' : 'GANADOR PRELIMINAR' }}</span>
-                                <h3 data-winner-name>{{ $contest->winner?->participant_name }}</h3>
-                                <p>
-                                    Folio: <strong data-winner-ticket>{{ $contest->winner?->ticket_code }}</strong><br>
-                                    <span data-winner-email>{{ $contest->winner?->email }}</span>
-                                    @if($contest->winner?->facebook_handle)
-                                        · FB: <span data-winner-fb>{{ $contest->winner->facebook_handle }}</span>
-                                    @endif
-                                </p>
-                            </div>
-
                             @if(!$contest->is_closed)
                                 <div class="draw-actions">
                                     <form
@@ -130,15 +135,20 @@
                                         @if(!$contest->winner) hidden @endif
                                     >
                                         @csrf
-                                        <button class="button button-dark" type="submit">Cerrar concurso (definitivo)</button>
+                                        <button class="button button-dark draw-icon-button" type="submit" aria-label="Cerrar concurso definitivamente" title="Cerrar concurso definitivamente">
+                                            @include('components.icon', ['name' => 'lock', 'size' => 17])
+                                            <span class="draw-action-label">Cerrar concurso (definitivo)</span>
+                                        </button>
                                     </form>
 
-                                    @if($contest->winner)
-                                        <form action="{{ route('admin.contests.reset', $contest) }}" method="post" data-confirm="¿Reiniciar el ganador actual para realizar otro sorteo?">
-                                            @csrf @method('DELETE')
-                                            <button class="button button-quiet" type="submit">Reiniciar sorteo</button>
-                                        </form>
-                                    @endif
+                                    <form action="{{ route('admin.contests.reset', $contest) }}" method="post" data-confirm="¿Reiniciar el ganador actual para realizar otro sorteo?">
+                                        @csrf @method('DELETE')
+                                        <button class="button button-quiet draw-icon-button" type="submit" data-reset-draw aria-label="{{ $contest->winner ? 'Reiniciar sorteo' : 'Reiniciar sorteo, disponible después del primer sorteo' }}" title="{{ $contest->winner ? 'Reiniciar sorteo' : 'Disponible después del primer sorteo' }}" @disabled(!$contest->winner)>
+                                            @include('components.icon', ['name' => 'rotate-ccw', 'size' => 17])
+                                            <span class="draw-action-label">Reiniciar sorteo</span>
+                                        </button>
+                                        @if(!$contest->winner)<small class="draw-action-hint" data-reset-draw-hint>Disponible después del primer sorteo.</small>@endif
+                                    </form>
                                 </div>
                             @endif
                         </div>

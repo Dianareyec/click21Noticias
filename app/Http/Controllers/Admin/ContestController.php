@@ -15,15 +15,29 @@ use Illuminate\View\View;
 
 class ContestController extends Controller
 {
-    public function index(): View
+    public function index(Request $request): View
     {
+        $validated = $request->validate([
+            'q' => ['nullable', 'string', 'max:180'],
+        ]);
+        $search = trim($validated['q'] ?? '');
+
         $contests = Contest::query()
             ->withCount('entries')
             ->with('winner')
+            ->when($search !== '', function ($query) use ($search): void {
+                $query->where(function ($matches) use ($search): void {
+                    $matches->where('title', 'like', "%{$search}%")
+                        ->orWhere('slug', 'like', "%{$search}%")
+                        ->orWhere('sponsor_name', 'like', "%{$search}%")
+                        ->orWhere('prize', 'like', "%{$search}%");
+                });
+            })
             ->latest('created_at')
-            ->paginate(12);
+            ->paginate(12)
+            ->withQueryString();
 
-        return view('admin.contests.index', compact('contests'));
+        return view('admin.contests.index', compact('contests', 'search'));
     }
 
     public function create(): View

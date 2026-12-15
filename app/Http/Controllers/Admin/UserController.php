@@ -11,11 +11,26 @@ use Illuminate\View\View;
 
 class UserController extends Controller
 {
-    public function index(): View
+    public function index(Request $request): View
     {
-        $users = User::query()->orderBy('name')->paginate(15);
+        $validated = $request->validate([
+            'q' => ['nullable', 'string', 'max:180'],
+        ]);
+        $search = trim($validated['q'] ?? '');
 
-        return view('admin.users.index', compact('users'));
+        $users = User::query()
+            ->when($search !== '', function ($query) use ($search): void {
+                $query->where(function ($matches) use ($search): void {
+                    $matches->where('name', 'like', "%{$search}%")
+                        ->orWhere('email', 'like', "%{$search}%")
+                        ->orWhere('role', 'like', "%{$search}%");
+                });
+            })
+            ->orderBy('name')
+            ->paginate(15)
+            ->withQueryString();
+
+        return view('admin.users.index', compact('users', 'search'));
     }
 
     public function create(): View

@@ -15,11 +15,19 @@ use Illuminate\View\View;
 
 class NewsletterSubscriberController extends Controller
 {
-    public function index(): View
+    public function index(Request $request): View
     {
+        $validated = $request->validate([
+            'q' => ['nullable', 'string', 'max:254'],
+        ]);
+        $search = trim($validated['q'] ?? '');
+        $subscriberCount = NewsletterSubscriber::count();
+
         $subscribers = NewsletterSubscriber::query()
+            ->when($search !== '', fn ($query) => $query->where('email', 'like', "%{$search}%"))
             ->latest('subscribed_at')
-            ->paginate(15);
+            ->paginate(15)
+            ->withQueryString();
 
         $recentArticles = Article::published()
             ->with('category')
@@ -27,7 +35,7 @@ class NewsletterSubscriberController extends Controller
             ->take(12)
             ->get();
 
-        return view('admin.newsletter.index', compact('subscribers', 'recentArticles'));
+        return view('admin.newsletter.index', compact('subscribers', 'recentArticles', 'subscriberCount', 'search'));
     }
 
     public function articles(Request $request): JsonResponse

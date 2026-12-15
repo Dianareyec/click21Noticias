@@ -5,6 +5,9 @@
 @section('meta_description', $article->seo_description ?: $article->excerpt ?: 'Lee esta historia en Click 21 Noticias.')
 
 @section('content')
+    <div class="reading-progress" data-reading-progress aria-hidden="true">
+        <span class="reading-progress-fill" data-reading-progress-fill></span>
+    </div>
     <article class="article-page site-wrap">
         <nav class="breadcrumbs" aria-label="Ruta de navegación">
             <a href="{{ route('home') }}">Inicio</a><span aria-hidden="true">/</span>
@@ -75,16 +78,12 @@
             <aside class="article-sidebar">
                 <span class="eyebrow">UNA HISTORIA CLICK 21</span>
                 <p>Las voces, lugares y momentos que hacen comunidad.</p>
-                <div class="article-share">
-                    <span class="eyebrow">COMPARTE ESTA HISTORIA</span>
-                    <nav class="share-links" aria-label="Compartir esta noticia">
-                        <a href="https://www.facebook.com/sharer/sharer.php?u={{ urlencode(route('news.article', $article->slug)) }}" aria-label="Compartir en Facebook" target="_blank" rel="noopener noreferrer">@include('components.icon', ['name' => 'facebook', 'size' => 17])</a>
-                        <a href="https://twitter.com/intent/tweet?url={{ urlencode(route('news.article', $article->slug)) }}&text={{ urlencode($article->title) }}" aria-label="Compartir en X" target="_blank" rel="noopener noreferrer">@include('components.icon', ['name' => 'x', 'size' => 16])</a>
-                        <a href="https://wa.me/?text={{ urlencode($article->title.' '.route('news.article', $article->slug)) }}" aria-label="Compartir por WhatsApp" target="_blank" rel="noopener noreferrer">@include('components.icon', ['name' => 'whatsapp', 'size' => 17])</a>
-                        <button type="button" class="share-copy" data-share-button data-share-title="{{ $article->title }}" data-share-url="{{ route('news.article', $article->slug) }}" aria-label="Compartir esta noticia" hidden>@include('components.icon', ['name' => 'share', 'size' => 16])</button>
-                    </nav>
-                    <p class="share-feedback" role="status" aria-live="polite" data-share-feedback></p>
-                </div>
+                @include('news.partials.share-links', [
+                    'shareHeading' => 'COMPARTE ESTA HISTORIA',
+                    'shareNavLabel' => 'Compartir esta noticia',
+                    'shareTitle' => $article->title,
+                    'shareUrl' => route('news.article', $article->slug),
+                ])
                 @if($article->tags->isNotEmpty())
                     <div class="tag-list" aria-label="Etiquetas">
                         @foreach($article->tags as $tag)<span>#{{ $tag->name }}</span>@endforeach

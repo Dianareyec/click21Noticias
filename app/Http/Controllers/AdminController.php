@@ -25,11 +25,25 @@ class AdminController extends Controller
     public function dashboard(Request $request): View
     {
         $typeFilter = $request->query('tipo');
+        $validated = $request->validate([
+            'q' => ['nullable', 'string', 'max:180'],
+        ]);
+        $search = trim($validated['q'] ?? '');
 
         $articleQuery = Article::query()
             ->with(['category', 'author'])
             ->when($typeFilter === 'reportajes', fn ($query) => $query->where('is_reportaje', true))
             ->when($typeFilter === 'noticias', fn ($query) => $query->where('is_reportaje', false))
+            ->when($search !== '', function ($query) use ($search): void {
+                $query->where(function ($matches) use ($search): void {
+                    $matches->where('title', 'like', "%{$search}%")
+                        ->orWhere('slug', 'like', "%{$search}%")
+                        ->orWhere('excerpt', 'like', "%{$search}%")
+                        ->orWhere('author_name', 'like', "%{$search}%")
+                        ->orWhereHas('author', fn ($author) => $author->where('name', 'like', "%{$search}%"))
+                        ->orWhereHas('category', fn ($category) => $category->where('name', 'like', "%{$search}%"));
+                });
+            })
             ->orderByDesc('is_featured')
             ->latest('updated_at');
 
@@ -56,7 +70,7 @@ class AdminController extends Controller
             'subscribers' => NewsletterSubscriber::count(),
         ];
 
-        return view('admin.dashboard', compact('articles', 'counts', 'typeFilter'));
+        return view('admin.dashboard', compact('articles', 'counts', 'typeFilter', 'search'));
     }
 
     public function createArticle(): View

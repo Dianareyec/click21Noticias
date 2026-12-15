@@ -1,5 +1,4 @@
 import './bootstrap';
-import { animate } from 'motion/mini';
 import { NiceAlert } from '@josecienty/nice-alert';
 import '@josecienty/nice-alert/style.css';
 
@@ -29,12 +28,7 @@ document.addEventListener('DOMContentLoaded', () => {
             entries.forEach((entry) => {
                 if (!entry.isIntersecting) return;
 
-                animate(entry.target, {
-                    transform: ['translateY(10px)', 'translateY(0px)'],
-                }, {
-                    duration: 0.45,
-                    ease: 'ease-out',
-                });
+                entry.target.classList.add('is-revealed');
                 observer.unobserve(entry.target);
             });
         }, {
@@ -42,7 +36,43 @@ document.addEventListener('DOMContentLoaded', () => {
             threshold: 0.12,
         });
 
-        revealElements.forEach((element) => revealObserver.observe(element));
+        revealElements.forEach((element) => {
+            if (element.getBoundingClientRect().top >= window.innerHeight) {
+                element.classList.add('is-reveal-pending');
+            }
+            revealObserver.observe(element);
+        });
+    }
+
+    const readingProgress = document.querySelector('[data-reading-progress]');
+    const articlePage = document.querySelector('.article-page');
+
+    if (readingProgress && articlePage) {
+        let progressFrame = null;
+        const updateReadingProgress = () => {
+            progressFrame = null;
+            const articleRect = articlePage.getBoundingClientRect();
+            const scrollDistance = articlePage.offsetHeight - window.innerHeight;
+            const progress = scrollDistance > 0
+                ? -articleRect.top / scrollDistance
+                : (articleRect.top <= 0 ? 1 : 0);
+
+            readingProgress.style.setProperty('--reading-progress', String(Math.min(1, Math.max(0, progress))));
+        };
+        const queueReadingProgressUpdate = () => {
+            if (progressFrame === null) {
+                progressFrame = window.requestAnimationFrame(updateReadingProgress);
+            }
+        };
+
+        window.addEventListener('scroll', queueReadingProgressUpdate, { passive: true });
+        window.addEventListener('resize', queueReadingProgressUpdate);
+        window.addEventListener('load', queueReadingProgressUpdate, { once: true });
+        articlePage.addEventListener('load', queueReadingProgressUpdate, true);
+        if ('ResizeObserver' in window) {
+            new ResizeObserver(queueReadingProgressUpdate).observe(articlePage);
+        }
+        queueReadingProgressUpdate();
     }
 
     const imageInput = document.querySelector('[data-image-preview-input]');
@@ -719,6 +749,67 @@ document.addEventListener('DOMContentLoaded', () => {
                         duration: 3200,
                     });
                 }
+            }
+        });
+    });
+
+    const copyTextToClipboard = async (text) => {
+        let clipboardError = null;
+
+        if (navigator.clipboard?.writeText) {
+            try {
+                await navigator.clipboard.writeText(text);
+                return;
+            } catch (error) {
+                clipboardError = error;
+            }
+        }
+
+        if (typeof document.execCommand !== 'function') {
+            throw clipboardError || new Error('No se pudo copiar el enlace.');
+        }
+
+        const field = document.createElement('textarea');
+        field.value = text;
+        field.setAttribute('readonly', '');
+        field.style.position = 'fixed';
+        field.style.opacity = '0';
+        document.body.append(field);
+        field.select();
+
+        let copied = false;
+        try {
+            copied = document.execCommand('copy');
+        } finally {
+            field.remove();
+        }
+
+        if (!copied) {
+            throw clipboardError || new Error('No se pudo copiar el enlace.');
+        }
+    };
+
+    document.querySelectorAll('[data-copy-link-button]').forEach((button) => {
+        const feedback = button.parentElement.parentElement.querySelector('[data-share-feedback]');
+
+        button.addEventListener('click', async () => {
+            try {
+                await copyTextToClipboard(button.dataset.copyUrl);
+                feedback.textContent = '';
+                NiceAlert.toast({
+                    title: 'Enlace copiado',
+                    text: '¡Gracias por compartir!',
+                    icon: 'success',
+                    timer: 2800,
+                });
+            } catch {
+                feedback.textContent = '';
+                NiceAlert.toast({
+                    title: 'No se pudo copiar',
+                    text: 'Intenta de nuevo o copia la dirección desde el navegador.',
+                    icon: 'error',
+                    timer: 3200,
+                });
             }
         });
     });
@@ -1418,6 +1509,12 @@ document.addEventListener('DOMContentLoaded', () => {
         const winnerTicket = contestDraw.querySelector('[data-winner-ticket]');
         const winnerEmail = contestDraw.querySelector('[data-winner-email]');
         const closeContestForm = contestDraw.querySelector('[data-close-contest-form]');
+        const resetDrawButton = contestDraw.querySelector('[data-reset-draw]');
+        const resetDrawHint = contestDraw.querySelector('[data-reset-draw-hint]');
+        const participantToast = contestDraw.querySelector('[data-participant-toast]');
+        const participantToastCount = participantToast?.querySelector('[data-participant-toast-count]');
+        const participantToastName = participantToast?.querySelector('[data-participant-toast-name]');
+        const participantToastTicket = participantToast?.querySelector('[data-participant-toast-ticket]');
         const participantSearch = document.querySelector('[data-participant-search]');
         const participantRows = [...document.querySelectorAll('[data-participant-row]')];
         const marqueeWrap = document.querySelector('[data-participant-marquee]');
@@ -1436,6 +1533,22 @@ document.addEventListener('DOMContentLoaded', () => {
         let audioCtx = null;
         let marqueeEnabled = true;
         let marqueePausedByHover = false;
+
+        if (participantToast && participantToastCount && participantToastName && participantToastTicket && entries.length > 0) {
+            let toastIndex = 0;
+            const showParticipantToast = () => {
+                const entry = entries[toastIndex];
+                participantToastCount.textContent = `Participante ${toastIndex + 1} de ${entries.length}`;
+                participantToastName.textContent = entry.name;
+                participantToastTicket.textContent = `Folio ${entry.ticket_code}`;
+                participantToast.classList.remove('is-visible');
+                window.requestAnimationFrame(() => participantToast.classList.add('is-visible'));
+                toastIndex = (toastIndex + 1) % entries.length;
+            };
+
+            showParticipantToast();
+            if (entries.length > 1) window.setInterval(showParticipantToast, 4000);
+        }
 
         if (marqueeWrap && participantRows.length > 3) {
             marqueeWrap.addEventListener('mouseenter', () => { marqueePausedByHover = true; });
@@ -1465,6 +1578,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         if (broadcastContainer && broadcastToggle) {
+            const mobileViewport = window.matchMedia('(max-width: 700px)');
             const setBroadcastMode = async (active) => {
                 broadcastContainer.classList.toggle('is-broadcast-fullscreen', active);
                 document.body.classList.toggle('has-expanded-editor', active);
@@ -1478,9 +1592,21 @@ document.addEventListener('DOMContentLoaded', () => {
             };
 
             broadcastToggle.addEventListener('click', () => {
+                if (mobileViewport.matches) return;
                 setBroadcastMode(!broadcastContainer.classList.contains('is-broadcast-fullscreen'));
             });
             broadcastExit?.addEventListener('click', () => setBroadcastMode(false));
+
+            const exitBroadcastOnMobile = () => {
+                if (mobileViewport.matches && broadcastContainer.classList.contains('is-broadcast-fullscreen')) {
+                    setBroadcastMode(false);
+                }
+            };
+            if (mobileViewport.addEventListener) {
+                mobileViewport.addEventListener('change', exitBroadcastOnMobile);
+            } else {
+                mobileViewport.addListener(exitBroadcastOnMobile);
+            }
 
             document.addEventListener('fullscreenchange', () => {
                 if (!document.fullscreenElement) {
@@ -1739,6 +1865,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (winnerTicket) winnerTicket.textContent = entry.ticket_code;
                 if (winnerEmail) winnerEmail.textContent = entry.email;
                 if (closeContestForm) closeContestForm.hidden = false;
+                if (resetDrawButton) resetDrawButton.disabled = false;
+                if (resetDrawHint) resetDrawHint.hidden = true;
 
                 NiceAlert.success(
                     `¡Ganador: ${entry.name}!`,

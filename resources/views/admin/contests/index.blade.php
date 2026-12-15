@@ -12,11 +12,27 @@
         <a class="button button-red" href="{{ route('admin.contests.create') }}">@include('components.icon', ['name' => 'plus', 'size' => 15]) Nueva dinámica</a>
     </div>
 
+    <div class="admin-list-toolbar contest-list-toolbar">
+        <span class="field-hint">{{ $contests->total() }} {{ $contests->total() === 1 ? 'resultado' : 'resultados' }}</span>
+        @include('admin.partials.search-form', [
+            'action' => route('admin.contests.index'),
+            'clearUrl' => route('admin.contests.index'),
+            'inputId' => 'contest-search',
+            'label' => 'Buscar concursos',
+            'placeholder' => 'Nombre, negocio o premio',
+            'search' => $search,
+        ])
+    </div>
+
     @if($contests->isEmpty())
         <section class="admin-panel empty-admin">
-            <h2>Aún no hay dinámicas creadas.</h2>
-            <p>Crea un concurso con algún negocio local para que tus seguidores se registren.</p>
-            <a class="button button-red" href="{{ route('admin.contests.create') }}">Crear dinámica @include('components.icon', ['name' => 'arrow-right', 'size' => 15])</a>
+            <h2>{{ $search !== '' ? 'No encontramos concursos con esa búsqueda.' : 'Aún no hay dinámicas creadas.' }}</h2>
+            <p>{{ $search !== '' ? 'Prueba con otro nombre, negocio o premio.' : 'Crea un concurso con algún negocio local para que tus seguidores se registren.' }}</p>
+            @if($search !== '')
+                <a class="button button-outline" href="{{ route('admin.contests.index') }}">Limpiar búsqueda</a>
+            @else
+                <a class="button button-red" href="{{ route('admin.contests.create') }}">Crear dinámica @include('components.icon', ['name' => 'arrow-right', 'size' => 15])</a>
+            @endif
         </section>
     @else
         <div class="admin-contests-grid">

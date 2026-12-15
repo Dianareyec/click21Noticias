@@ -16,12 +16,37 @@ class PublicContestController extends Controller
     {
         $contests = Contest::query()
             ->visible()
+            ->whereNull('winner_entry_id')
+            ->where(function ($query): void {
+                $query->whereNull('ends_at')
+                    ->orWhere('ends_at', '>', now());
+            })
             ->withCount('entries')
             ->with('winner')
             ->latest('created_at')
-            ->paginate(9);
+            ->paginate(6);
 
-        return view('news.contests.index', compact('contests'));
+        $finishedContests = Contest::query()
+            ->where(function ($query): void {
+                $query->where('is_closed', true)
+                    ->orWhereNotNull('winner_entry_id')
+                    ->orWhere(function ($query): void {
+                        $query->whereNotNull('ends_at')
+                            ->where('ends_at', '<=', now());
+                    });
+            })
+            ->where(function ($query): void {
+                $query->whereNull('starts_at')
+                    ->orWhere('starts_at', '<=', now());
+            })
+            ->withCount('entries')
+            ->with('winner')
+            ->orderByDesc('closed_at')
+            ->orderByDesc('ends_at')
+            ->orderByDesc('created_at')
+            ->paginate(5, ['*'], 'archive_page');
+
+        return view('news.contests.index', compact('contests', 'finishedContests'));
     }
 
     public function show(string $slug): View

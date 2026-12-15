@@ -4,8 +4,11 @@ namespace Tests\Feature;
 
 use App\Models\Article;
 use App\Models\Category;
+use App\Models\Contest;
+use App\Models\ContestEntry;
 use App\Models\HomepageSection;
 use App\Models\NewsletterSubscriber;
+use App\Models\SectionBanner;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -36,10 +39,93 @@ class NewsroomTest extends TestCase
         $this->get('/noticias/'.$article->slug)
             ->assertOk()
             ->assertSee($article->title)
+            ->assertSee('data-reading-progress', false)
+            ->assertSee('data-reading-progress-fill', false)
             ->assertSee('Compartir en Facebook')
             ->assertSee('Compartir en X')
             ->assertSee('Compartir por WhatsApp')
+            ->assertSee('data-copy-link-button', false)
+            ->assertSee('aria-label="Copiar enlace"', false)
             ->assertDontSee('<script>', false);
+    }
+
+    public function test_public_contests_keep_finished_results_accessible_and_show_winner_first(): void
+    {
+        $openContest = Contest::create([
+            'title' => 'Concurso vigente',
+            'slug' => 'concurso-vigente',
+            'sponsor_name' => 'Comercio local',
+            'prize' => 'Un premio',
+            'is_active' => true,
+            'ends_at' => now()->addDays(3),
+        ]);
+        $finishedContest = Contest::create([
+            'title' => 'Concurso finalizado',
+            'slug' => 'concurso-finalizado',
+            'sponsor_name' => 'Comercio local',
+            'prize' => 'Un premio',
+            'is_active' => false,
+            'is_closed' => true,
+            'ends_at' => now()->subDay(),
+            'closed_at' => now()->subHour(),
+        ]);
+        $winner = ContestEntry::create([
+            'contest_id' => $finishedContest->id,
+            'participant_name' => 'Ganadora de prueba',
+            'email' => 'ganadora@example.test',
+            'ticket_code' => 'C21-GANA1',
+        ]);
+        $finishedContest->update(['winner_entry_id' => $winner->id]);
+
+        $this->get(route('contests.index'))
+            ->assertOk()
+            ->assertSee($openContest->title)
+            ->assertSee($finishedContest->title)
+            ->assertSee($winner->participant_name)
+            ->assertSee('contest-archive-winner-icon', false)
+            ->assertSee('Disponibles ahora')
+            ->assertSee('Resultados')
+            ->assertDontSee('Concursos activos');
+
+        $openResponse = $this->get(route('contests.show', $openContest->slug))
+            ->assertOk()
+            ->assertSee('Compartir en Facebook')
+            ->assertSee('Compartir en X')
+            ->assertSee('Compartir por WhatsApp')
+            ->assertSee('data-share-button', false)
+            ->assertSee('data-copy-link-button', false)
+            ->assertSee('contest-share-section', false)
+            ->assertSee('aria-label="Copiar enlace"', false);
+
+        $closedResponse = $this->get(route('contests.show', $finishedContest->slug))
+            ->assertOk()
+            ->assertSee('contest-winner-feature', false)
+            ->assertSee($winner->participant_name)
+            ->assertSee('contest-closed-box', false)
+            ->assertDontSee('contest-share-section', false)
+            ->assertDontSee('Compartir en Facebook')
+            ->assertDontSee('data-share-button', false)
+            ->assertDontSee('data-copy-link-button', false);
+
+        $openHtml = $openResponse->getContent();
+        $copyPosition = strpos($openHtml, 'data-copy-link-button');
+        $sharePosition = strpos($openHtml, 'data-share-button');
+        $openAsidePosition = strpos($openHtml, 'class="contest-register-box"');
+        $closedHtml = $closedResponse->getContent();
+        $winnerPosition = strpos($closedHtml, 'class="contest-winner-feature"');
+        $asidePosition = strpos($closedHtml, 'class="contest-register-box"');
+        $closedPosition = strpos($closedHtml, 'contest-closed-box');
+
+        $this->assertIsInt($copyPosition);
+        $this->assertIsInt($sharePosition);
+        $this->assertIsInt($openAsidePosition);
+        $this->assertIsInt($winnerPosition);
+        $this->assertIsInt($asidePosition);
+        $this->assertIsInt($closedPosition);
+        $this->assertLessThan($sharePosition, $copyPosition);
+        $this->assertLessThan($openAsidePosition, $sharePosition);
+        $this->assertGreaterThan($asidePosition, $winnerPosition);
+        $this->assertGreaterThan($closedPosition, $winnerPosition);
     }
 
     public function test_homepage_does_not_repeat_the_featured_article_in_a_section(): void
@@ -102,7 +188,206 @@ class NewsroomTest extends TestCase
             ->assertDontSee('<select id="status-'.$article->id.'"', false)
             ->assertDontSee('class="status-pill status-published"', false)
             ->assertSee('aria-label="Hacer noticia principal: '.$article->title.'"', false)
+            ->assertSee('class="admin-record-card article-record-card"', false)
+            ->assertDontSee('<table', false)
             ->assertDontSee('Hacer principal</span>', false);
+    }
+
+    public function test_admin_banner_and_user_lists_render_cards_without_tables(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        User::factory()->create([
+            'name' => 'Colaboradora Click 21',
+            'email' => 'colaboradora@click21.test',
+            'role' => 'author',
+        ]);
+        for ($index = 1; $index <= 14; $index++) {
+            User::factory()->create(['role' => 'author']);
+        }
+        SectionBanner::create([
+            'title' => 'Campaña local',
+            'image_path' => 'banners/campana.jpg',
+            'placement' => 'full_width',
+            'is_active' => true,
+        ]);
+
+        $this->actingAs($admin)
+            ->get(route('admin.users.index'))
+            ->assertOk()
+            ->assertSee('class="admin-record-card user-record-card"', false)
+            ->assertSee('Colaboradora Click 21')
+            ->assertSeeText('Mostrando 1 a 15 de 16 resultados')
+            ->assertSeeText('Anterior')
+            ->assertSeeText('Siguiente')
+            ->assertDontSeeText('Showing')
+            ->assertDontSee('<table', false);
+
+        $this->get(route('admin.banners.index'))
+            ->assertOk()
+            ->assertSee('class="admin-record-card banner-record-card"', false)
+            ->assertSee('Campaña local')
+            ->assertDontSee('<table', false);
+    }
+
+    public function test_admin_article_search_respects_type_filter(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $matchingArticle = $this->publishedArticle();
+        $matchingArticle->update([
+            'title' => 'Crónica del centro histórico',
+            'slug' => 'cronica-centro-historico',
+        ]);
+        Article::create([
+            'title' => 'Agenda cultural del fin de semana',
+            'slug' => 'agenda-cultural-fin-semana',
+            'excerpt' => 'Actividades para la comunidad.',
+            'body' => '<p>Una agenda local.</p>',
+            'status' => 'published',
+            'published_at' => now()->subMinutes(30),
+        ]);
+
+        $this->actingAs($admin)
+            ->get(route('admin.dashboard', ['tipo' => 'noticias', 'q' => 'centro']))
+            ->assertOk()
+            ->assertSee($matchingArticle->title)
+            ->assertDontSee('Agenda cultural del fin de semana')
+            ->assertSee('name="q"', false)
+            ->assertSee('name="tipo" value="noticias"', false);
+    }
+
+    public function test_admin_user_and_banner_lists_support_search_and_keep_search_in_pagination(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        for ($index = 1; $index <= 16; $index++) {
+            User::factory()->create([
+                'name' => 'Equipo buscable '.$index,
+                'email' => 'equipo-buscable-'.$index.'@click21.test',
+                'role' => 'author',
+            ]);
+        }
+        User::factory()->create([
+            'name' => 'Coordinación editorial',
+            'email' => 'coordinacion@click21.test',
+            'role' => 'editor',
+        ]);
+
+        $this->actingAs($admin)
+            ->get(route('admin.users.index', ['q' => 'equipo-buscable']))
+            ->assertOk()
+            ->assertSee('Equipo buscable 1')
+            ->assertSee('q=equipo-buscable', false)
+            ->assertDontSee('Coordinación editorial');
+
+        SectionBanner::create([
+            'title' => 'Campaña primavera',
+            'image_path' => 'banners/primavera.jpg',
+            'target_url' => 'https://click21.test/campana',
+            'placement' => 'full_width',
+            'is_active' => true,
+        ]);
+        SectionBanner::create([
+            'title' => 'Aviso de verano',
+            'image_path' => 'banners/verano.jpg',
+            'placement' => 'full_width',
+            'is_active' => true,
+        ]);
+
+        $this->get(route('admin.banners.index', ['q' => 'primavera']))
+            ->assertOk()
+            ->assertSee('Campaña primavera')
+            ->assertDontSee('Aviso de verano')
+            ->assertSee('name="q"', false);
+    }
+
+    public function test_admin_contests_and_newsletter_subscribers_support_search(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        Contest::create([
+            'title' => 'Desayuno en Café Naranjo',
+            'slug' => 'desayuno-cafe-naranjo',
+            'sponsor_name' => 'Café Naranjo',
+            'prize' => 'Desayuno para dos',
+            'is_active' => true,
+        ]);
+        Contest::create([
+            'title' => 'Tarde de cine',
+            'slug' => 'tarde-de-cine',
+            'sponsor_name' => 'Cine local',
+            'prize' => 'Entradas dobles',
+            'is_active' => true,
+        ]);
+        NewsletterSubscriber::create([
+            'email' => 'lector@click21.test',
+            'consented_at' => now(),
+            'subscribed_at' => now(),
+        ]);
+        NewsletterSubscriber::create([
+            'email' => 'comunidad@click21.test',
+            'consented_at' => now(),
+            'subscribed_at' => now(),
+        ]);
+
+        $this->actingAs($admin)
+            ->get(route('admin.contests.index', ['q' => 'Naranjo']))
+            ->assertOk()
+            ->assertSee('Desayuno en Café Naranjo')
+            ->assertDontSee('Tarde de cine');
+
+        $this->get(route('admin.newsletter.index', ['q' => 'lector@']))
+            ->assertOk()
+            ->assertSee('lector@click21.test')
+            ->assertDontSee('comunidad@click21.test')
+            ->assertSee('Enviar a 2 suscriptores')
+            ->assertSee('name="q"', false);
+    }
+
+    public function test_contest_draw_is_mobile_friendly_and_keeps_reset_available_until_closed(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $contest = Contest::create([
+            'title' => 'Sorteo local',
+            'slug' => 'sorteo-local',
+            'sponsor_name' => 'Negocio local',
+            'prize' => 'Un premio',
+            'is_active' => true,
+        ]);
+        $entry = ContestEntry::create([
+            'contest_id' => $contest->id,
+            'participant_name' => 'Ana Participante',
+            'email' => 'ana@example.test',
+            'ticket_code' => 'C21-0001',
+        ]);
+
+        $this->actingAs($admin)
+            ->get(route('admin.contests.draw', $contest))
+            ->assertOk()
+            ->assertSee('data-participant-toast', false)
+            ->assertSee('Ana Participante')
+            ->assertSee('Participante 1 de 1')
+            ->assertSee('aria-label="Cerrar concurso definitivamente"', false)
+            ->assertSee('aria-label="Reiniciar sorteo, disponible después del primer sorteo"', false)
+            ->assertSee('title="Disponible después del primer sorteo" disabled', false)
+            ->assertSee('Disponible después del primer sorteo.');
+
+        $contest->update(['winner_entry_id' => $entry->id]);
+
+        $winnerResponse = $this->get(route('admin.contests.draw', $contest))
+            ->assertOk()
+            ->assertSee('data-reset-draw', false)
+            ->assertDontSee('title="Disponible después del primer sorteo" disabled', false)
+            ->assertDontSee('Disponible después del primer sorteo.');
+
+        $winnerHtml = $winnerResponse->getContent();
+        $this->assertLessThan(
+            strpos($winnerHtml, 'class="lever-control-card"'),
+            strpos($winnerHtml, 'data-winner-card'),
+        );
+
+        $contest->update(['is_closed' => true]);
+
+        $this->get(route('admin.contests.draw', $contest))
+            ->assertOk()
+            ->assertDontSee('data-reset-draw', false);
     }
 
     public function test_frontend_shows_only_configured_safe_social_links(): void

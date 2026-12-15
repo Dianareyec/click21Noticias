@@ -12,42 +12,47 @@
         <a class="button button-red" href="{{ route('admin.banners.create') }}">@include('components.icon', ['name' => 'plus', 'size' => 15]) Nuevo banner</a>
     </div>
 
-    <section class="admin-panel" style="margin-bottom: 22px;">
+    <section class="admin-panel admin-record-panel">
         <div class="panel-heading">
             <div><span class="eyebrow">LISTADO VIGENTE</span><h2>Banners registrados</h2></div>
-            <span class="field-hint">Activa o desactiva si aparece en el sitio desde el interruptor.</span>
+            @include('admin.partials.search-form', [
+                'action' => route('admin.banners.index'),
+                'clearUrl' => route('admin.banners.index'),
+                'inputId' => 'banner-search',
+                'label' => 'Buscar banners',
+                'placeholder' => 'Título, sección o URL de destino',
+                'search' => $search,
+            ])
         </div>
-        <div class="table-wrap banners-table-wrap">
-            <table class="article-table banners-table">
-                <thead><tr><th>Anuncio</th><th>Ubicación</th><th>Sección</th><th>Vigencia</th><th>Visible</th><th><span class="sr-only">Acciones</span></th></tr></thead>
-                <tbody>
-                    @forelse($banners as $banner)
-                        <tr>
-                            <td>
-                                <div class="table-story">
-                                    <img src="{{ $banner->image_url }}" alt="{{ $banner->title }}" loading="lazy">
-                                    <span>
-                                        <strong>{{ $banner->title }}</strong>
-                                        <small>{{ $banner->target_url ?: 'Sin enlace de destino' }}</small>
-                                    </span>
-                                </div>
-                            </td>
-                            <td>
-                                <span class="type-pill {{ $banner->placement === 'full_width' ? 'is-reportaje' : '' }}">
-                                    {{ $banner->placement === 'full_width' ? 'Ancho completo' : 'Grid de sección' }}
-                                </span>
-                            </td>
-                            <td>{{ $banner->placement === 'full_width' ? 'Debajo de Más noticias' : ($banner->section?->name ?? 'Sin sección') }}</td>
-                            <td>
+        <p class="field-hint banner-list-hint">Activa o desactiva si aparece en el sitio desde el interruptor.</p>
+        <div class="admin-record-list">
+            @forelse($banners as $banner)
+                <article class="admin-record-card banner-record-card">
+                    <div class="admin-record-primary">
+                        <img class="admin-record-image" src="{{ $banner->image_url }}" alt="{{ $banner->title }}" loading="lazy">
+                        <div class="admin-record-copy">
+                            <strong class="admin-record-title">{{ $banner->title }}</strong>
+                            <small>{{ $banner->target_url ?: 'Sin enlace de destino' }}</small>
+                            <span class="admin-record-badges">
+                                <span class="type-pill {{ $banner->placement === 'full_width' ? 'is-reportaje' : '' }}">{{ $banner->placement === 'full_width' ? 'Ancho completo' : 'Grid de sección' }}</span>
+                            </span>
+                        </div>
+                    </div>
+                    <dl class="admin-record-details">
+                        <div><dt>Sección</dt><dd>{{ $banner->placement === 'full_width' ? 'Debajo de Más noticias' : ($banner->section?->name ?? 'Sin sección') }}</dd></div>
+                        <div>
+                            <dt>Vigencia</dt>
+                            <dd>
                                 @if($banner->expires_at)
-                                    <span class="type-pill {{ $banner->isExpired() ? 'is-reportaje' : '' }}">
-                                        {{ $banner->isExpired() ? 'Vencido · ' : 'Hasta ' }}{{ $banner->expires_at->translatedFormat('d M Y · H:i') }}
-                                    </span>
+                                    <span class="type-pill {{ $banner->isExpired() ? 'is-reportaje' : '' }}">{{ $banner->isExpired() ? 'Vencido · ' : 'Hasta ' }}{{ $banner->expires_at->translatedFormat('d M Y · H:i') }}</span>
                                 @else
                                     <span>Sin límite</span>
                                 @endif
-                            </td>
-                            <td>
+                            </dd>
+                        </div>
+                        <div>
+                            <dt>Visibilidad</dt>
+                            <dd>
                                 <form action="{{ route('admin.banners.status', $banner) }}" method="post" class="status-inline-form">
                                     @csrf @method('PATCH')
                                     <button
@@ -61,28 +66,28 @@
                                         <span class="status-toggle-copy">{{ $banner->is_active ? 'Visible' : 'Oculto' }}</span>
                                     </button>
                                 </form>
-                            </td>
-                            <td class="table-actions">
-                                <a class="icon-action" href="{{ route('admin.banners.edit', $banner) }}">Editar</a>
-                                <form action="{{ route('admin.banners.destroy', $banner) }}" method="post" data-confirm="¿Eliminar el banner «{{ $banner->title }}»?">
-                                    @csrf @method('DELETE')
-                                    <button class="icon-action icon-action-danger" type="submit">Eliminar</button>
-                                </form>
-                            </td>
-                        </tr>
-                    @empty
-                        <tr>
-                            <td colspan="6">
-                                <div class="empty-admin">
-                                    <h2>Aún no hay banners registrados.</h2>
-                                    <p>Crea el primer anuncio local para mostrarlo en las secciones o a ancho completo.</p>
-                                    <a class="button button-red" href="{{ route('admin.banners.create') }}">Crear banner @include('components.icon', ['name' => 'arrow-right', 'size' => 15])</a>
-                                </div>
-                            </td>
-                        </tr>
-                    @endforelse
-                </tbody>
-            </table>
+                            </dd>
+                        </div>
+                    </dl>
+                    <div class="admin-record-actions">
+                        <a class="icon-action" href="{{ route('admin.banners.edit', $banner) }}">Editar</a>
+                        <form action="{{ route('admin.banners.destroy', $banner) }}" method="post" data-confirm="¿Eliminar el banner «{{ $banner->title }}»?">
+                            @csrf @method('DELETE')
+                            <button class="icon-action icon-action-danger" type="submit">Eliminar</button>
+                        </form>
+                    </div>
+                </article>
+            @empty
+                <div class="empty-admin">
+                    <h2>{{ $search !== '' ? 'No encontramos banners con esa búsqueda.' : 'Aún no hay banners registrados.' }}</h2>
+                    <p>{{ $search !== '' ? 'Prueba con otro título, sección o URL.' : 'Crea el primer anuncio local para mostrarlo en las secciones o a ancho completo.' }}</p>
+                    @if($search !== '')
+                        <a class="button button-outline" href="{{ route('admin.banners.index') }}">Limpiar búsqueda</a>
+                    @else
+                        <a class="button button-red" href="{{ route('admin.banners.create') }}">Crear banner @include('components.icon', ['name' => 'arrow-right', 'size' => 15])</a>
+                    @endif
+                </div>
+            @endforelse
         </div>
         <div class="pagination-wrap">{{ $banners->links() }}</div>
     </section>
